@@ -1,6 +1,9 @@
 /*
- * Turning Point Homes: turns the lead form into 3 short steps (address first, then a few
- * one-tap questions, then contact details). It is the same Elementor form underneath:
+ * Turning Point Homes: turns the lead form into 3 short steps (address and phone first, then
+ * a few one-tap questions, then name and email). Tapping the step-1 button saves the address
+ * and phone right away (with the call/text consent notice above it), and each later answer is
+ * added, so a seller who leaves halfway still reaches you (see "Unfinished leads" in
+ * turning-point-seo.php). It is the same Elementor form underneath:
  * the same fields go to the same place, so lead delivery is unchanged. Without JavaScript
  * the plain form still works.
  * It also sends call, text and form events to Google Analytics / Tag Manager when they're installed.
@@ -31,6 +34,20 @@
 		if (cls) e.className = cls;
 		if (text) e.textContent = text;
 		return e;
+	}
+
+	function token() {
+		var a = new Uint8Array(16), s = '';
+		(window.crypto || window.msCrypto).getRandomValues(a);
+		for (var i = 0; i < a.length; i++) s += ('0' + a[i].toString(16)).slice(-2);
+		return s;
+	}
+	function digits(v) { var d = String(v || '').replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? d.slice(1) : d; }
+	function fmtPhone(v) {
+		var d = digits(v).slice(0, 10);
+		if (d.length < 4) return d;
+		if (d.length < 7) return '(' + d.slice(0, 3) + ') ' + d.slice(3);
+		return '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6);
 	}
 
 	function setup(form) {
@@ -76,6 +93,7 @@
 					answers[q.key] = on ? o : '';
 					row.querySelectorAll('.tph-opt').forEach(function (x) { x.setAttribute('aria-pressed', x === b && on ? 'true' : 'false'); });
 					sync();
+					if (typeof saveSoon === 'function') saveSoon();
 				});
 				row.appendChild(b);
 			});
@@ -89,8 +107,43 @@
 		// New order: address first.
 		var accepts = Array.prototype.slice.call(form.querySelectorAll('.elementor-field-type-acceptance'));
 		[addr, quiz, notesGroup, reason, name, phone, email].concat(accepts, [submit]).forEach(function (n) { wrap.appendChild(n); });
-		var steps = [[addr], [quiz, notesGroup], [name, phone, email].concat(accepts, [submit])];
-		var titles = ['Where is the house?', 'Tell us a little about it', 'Where should we send your offer?'];
+		wrap.insertBefore(phone, quiz);
+		var steps = [[addr, phone], [quiz, notesGroup], [name, email].concat(accepts, [submit])];
+		var titles = ['Where is the house?', 'Tell us a little about it', 'Who should we make the offer to?'];
+
+		// Saving the seller's progress (address + phone from step 1 on).
+		var addrIn = addr.querySelector('input'), phoneIn = phone.querySelector('input'),
+			nameIn = name.querySelector('input'), emailIn = email.querySelector('input');
+		phoneIn.placeholder = 'Mobile phone (for your offer)';
+		phoneIn.setAttribute('aria-label', 'Mobile phone (for your offer)');
+		phoneIn.addEventListener('input', function () {
+			var f = fmtPhone(phoneIn.value);
+			if (f !== phoneIn.value && digits(phoneIn.value).length <= 10) phoneIn.value = f;
+		});
+		var tok = token(), saved = false, saveTimer = null;
+		var endpoint = '/?rest_route=/tph/v1/partial';
+		function field(n) { var i = form.querySelector('input[name="' + n + '"]'); return i ? i.value : ''; }
+		function save(step) {
+			if (!saved) return;
+			var data = new FormData();
+			data.append('t', tok);
+			data.append('step', step || cur + 1);
+			data.append('address', addrIn.value.trim());
+			data.append('phone', phoneIn.value.trim());
+			data.append('name', nameIn.value.trim());
+			data.append('email', emailIn.value.trim());
+			data.append('condition', answers.Condition || '');
+			data.append('timeline', answers.Timeline || '');
+			data.append('situation', answers.Situation || '');
+			data.append('notes', notes.value.trim());
+			data.append('page', location.href.split('#')[0]);
+			data.append('hp', field('tph_website'));
+			data.append('sec', field('tph_t') || '9');
+			try { fetch(endpoint, { method: 'POST', body: data, credentials: 'same-origin', keepalive: true }).catch(function () {}); } catch (e) {}
+		}
+		function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(function () { save(); }, 1200); }
+		[nameIn, emailIn, notes].forEach(function (i) { i.addEventListener('change', function () { save(); }); });
+		notes.addEventListener('input', saveSoon);
 
 		var head = el('div', 'tph-step-head');
 		var bar = el('div', 'tph-step-bar');
@@ -106,14 +159,19 @@
 		var nav = el('div', 'elementor-field-group elementor-column elementor-col-100 tph-step-nav');
 		var next = el('button', 'elementor-button tph-next');
 		next.type = 'button';
-		var micro = el('p', 'tph-micro', 'Free · No obligation · Takes about 60 seconds');
+		var micro = el('p', 'tph-micro', 'Free · No obligation · No fees · We never share your info');
+		var consent = el('p', 'tph-consent');
+		consent.innerHTML = 'By tapping “Get My Cash Offer,” you agree that Turning Point Homes may call and text you at the number above, including by autodialer and automated texts, about selling your property. Consent is not required to get an offer. Msg &amp; data rates may apply; msg frequency varies. Reply STOP to opt out. <a href="/privacy-policy/">Privacy</a> · <a href="/terms-of-use/">Terms</a>';
 		var back = el('button', 'tph-back', '← Back');
 		back.type = 'button';
+		nav.appendChild(consent);
 		nav.appendChild(next);
 		nav.appendChild(micro);
 		wrap.appendChild(nav);
 		submit.appendChild(back.cloneNode(true));
 		var back2 = submit.querySelector('.tph-back');
+		var btnText = submit.querySelector('.elementor-button-text');
+		if (btnText) btnText.textContent = 'Send Me My Offer';
 
 		var cur = 0, started = false;
 		function show(i, focus) {
@@ -124,6 +182,7 @@
 			next.textContent = i === 0 ? 'Get My Cash Offer →' : 'Next →';
 			back.style.display = i === 0 ? 'none' : '';
 			micro.style.display = i === 0 ? '' : 'none';
+			consent.style.display = i === 0 ? '' : 'none';
 			fill.style.width = Math.round(((i + 1) / steps.length) * 100) + '%';
 			count.textContent = 'Step ' + (i + 1) + ' of ' + steps.length;
 			title.textContent = titles[i];
@@ -137,14 +196,24 @@
 		}
 		next.addEventListener('click', function () {
 			if (cur === 0) {
-				var a = addr.querySelector('input');
+				var a = addrIn;
 				if (!a.value.trim() || a.value.trim().length < 5) {
 					a.setCustomValidity('Please enter the property address.');
 					a.reportValidity();
 					a.setCustomValidity('');
 					return;
 				}
+				if (digits(phoneIn.value).length !== 10) {
+					phoneIn.setCustomValidity('Please enter a 10-digit phone number so we can send your offer.');
+					phoneIn.reportValidity();
+					phoneIn.setCustomValidity('');
+					return;
+				}
 				if (!started) { started = true; track('lead_form_start'); }
+				saved = true;
+				save(1);
+			} else {
+				save(cur + 1);
 			}
 			show(cur + 1, true);
 		});
@@ -152,8 +221,10 @@
 		back.addEventListener('click', goBack);
 		back2.addEventListener('click', goBack);
 		// Enter in the address box moves to the next step instead of submitting.
-		addr.querySelector('input').addEventListener('keydown', function (e) {
-			if (e.key === 'Enter') { e.preventDefault(); next.click(); }
+		[addrIn, phoneIn].forEach(function (inp) {
+			inp.addEventListener('keydown', function (e) {
+				if (e.key === 'Enter') { e.preventDefault(); if (inp === addrIn) phoneIn.focus(); else next.click(); }
+			});
 		});
 		// If Elementor reports a problem with any field, show every field so nothing is hidden.
 		new MutationObserver(function () {

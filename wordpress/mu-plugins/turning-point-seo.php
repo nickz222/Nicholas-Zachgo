@@ -707,6 +707,8 @@ form .tph-opt:hover{border-color:#ff8c00!important}
 .tph-step-nav{display:flex;flex-direction:column;align-items:stretch;gap:8px}
 form .tph-step-nav .tph-next{min-height:56px;width:100%;border:0;border-radius:6px;background:#d35f00;color:#fff;font:700 18px/1.2 "Open Sans",sans-serif;cursor:pointer}
 .tph-micro{margin:0;text-align:center;font-size:14px;opacity:.9}
+.tph-consent{margin:0;font-size:11.5px;line-height:1.45;opacity:.8;text-align:left}.tph-consent a{text-decoration:underline;color:inherit}
+.elementor-96 .tph-consent,.elementor-96 .tph-consent a{color:#fff!important;opacity:.92;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 form .tph-back{background:none!important;border:0!important;box-shadow:none!important;color:inherit!important;font:400 15px/1.2 "Open Sans",sans-serif!important;text-transform:none!important;text-decoration:underline;cursor:pointer;padding:8px 0!important;align-self:center}
 form .tph-step-nav .tph-next{text-transform:none!important;letter-spacing:0!important;padding:0 20px!important}
 .elementor-field-type-submit .tph-back{display:block;margin:8px auto 0}
@@ -1268,4 +1270,199 @@ function tph_home_areas_block( $html ) {
 		. '<p class="tph-chips">' . implode( '', $links ) . '<a class="tph-chip-all" href="' . esc_attr( home_url( '/areas-we-serve/' ) ) . '">See every area we serve &rarr;</a></p>'
 		. '</div></section>';
 	return substr( $html, 0, $at ) . $block . substr( $html, $at );
+}
+
+/* ------------------------------------------------------------------ */
+/* Unfinished leads: the form asks for the address and phone first.   */
+/* ------------------------------------------------------------------ */
+// When the seller taps "Get My Cash Offer" on step 1, the browser saves the address and phone
+// here (tph-assets/tph-form.js), and adds the later answers as they go. If they finish the form,
+// the normal submission is the lead and the saved copy is dropped (matched by phone number).
+// If they leave, the saved copy goes to REsimpli, the Seller Leads sheet and your inbox after
+// TPH_PARTIAL_WAIT seconds without activity, marked "UNFINISHED FORM". A Hostinger cron job runs
+// WordPress's scheduler every few minutes so this happens on time even with no visitors.
+const TPH_PARTIAL_WAIT  = 300;
+const TPH_PARTIAL_INDEX = 'tph_partial_index';
+
+function tph_phone_digits( $phone ) {
+	$d = preg_replace( '/\D/', '', (string) $phone );
+	return ( 11 === strlen( $d ) && '1' === $d[0] ) ? substr( $d, 1 ) : $d;
+}
+
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'tph/v1',
+			'/partial',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => '__return_true',
+				'callback'            => 'tph_partial_save',
+			]
+		);
+	}
+);
+
+function tph_partial_save( WP_REST_Request $req ) {
+	$no    = new WP_REST_Response( [ 'ok' => false ], 400 );
+	$token = (string) $req->get_param( 't' );
+	if ( ! preg_match( '/^[a-f0-9]{24,64}$/', $token ) ) {
+		return $no;
+	}
+	// Same spam checks as the full form: honeypot, page open 3+ s, real phone, no links.
+	$p_in = [];
+	foreach ( [ 'address', 'phone', 'name', 'email', 'condition', 'timeline', 'situation', 'notes', 'page' ] as $f ) {
+		$v = $req->get_param( $f );
+		if ( null !== $v && '' !== trim( (string) $v ) ) {
+			$p_in[ $f ] = sanitize_text_field( mb_substr( (string) $v, 0, 'notes' === $f ? 1000 : 250 ) );
+		}
+	}
+	$check = [];
+	foreach ( $p_in as $k => $v ) {
+		if ( 'page' !== $k ) {
+			$check[ $k ] = [ 'title' => $k, 'value' => $v ];
+		}
+	}
+	if ( '' !== tph_spam_reason( $check, (string) $req->get_param( 'hp' ), $req->get_param( 'sec' ) ) ) {
+		return $no;
+	}
+	$ip   = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+	$rate = 'tph_prl_' . md5( $ip );
+	$hits = (int) get_transient( $rate );
+	if ( $hits > 40 ) {
+		return new WP_REST_Response( [ 'ok' => false ], 429 );
+	}
+	set_transient( $rate, $hits + 1, HOUR_IN_SECONDS );
+
+	$key = 'tph_partial_' . $token;
+	$p   = get_option( $key, [] );
+	if ( ! empty( $p['sent'] ) || ! empty( $p['done'] ) ) {
+		return new WP_REST_Response( [ 'ok' => true ] );
+	}
+	if ( $p && $req->get_param( 'cancel' ) ) { // Only the browser holding the token can do this.
+		$p['done'] = 1;
+		update_option( $key, $p, false );
+		return new WP_REST_Response( [ 'ok' => true, 'cancelled' => true ] );
+	}
+	$p = array_merge( is_array( $p ) ? $p : [], $p_in );
+	if ( 10 !== strlen( tph_phone_digits( $p['phone'] ?? '' ) ) || mb_strlen( $p['address'] ?? '' ) < 5 ) {
+		return $no;
+	}
+	if ( empty( $p['consent'] ) ) {
+		// Consent record: the step-1 button sits right under the call/text disclosure.
+		$p['consent'] = 'Tapped "Get My Cash Offer" under the call/text consent notice on '
+			. wp_date( 'M j, Y g:i a T' ) . ' from IP ' . $ip;
+	}
+	$p['step'] = max( (int) ( $p['step'] ?? 1 ), min( 3, (int) $req->get_param( 'step' ) ) );
+	$p['last'] = time();
+	update_option( $key, $p, false );
+
+	$index           = get_option( TPH_PARTIAL_INDEX, [] );
+	$index[ $token ] = time();
+	update_option( TPH_PARTIAL_INDEX, $index, false );
+	if ( ! wp_next_scheduled( 'tph_partial_flush' ) ) {
+		wp_schedule_single_event( time() + TPH_PARTIAL_WAIT + 10, 'tph_partial_flush' );
+	}
+	return new WP_REST_Response( [ 'ok' => true, 'step' => $p['step'] ] );
+}
+
+// A finished form: drop the saved copies with the same phone so the seller isn't sent twice.
+add_action(
+	'elementor_pro/forms/new_record',
+	function ( $record ) {
+		$fields = (array) $record->get( 'fields' );
+		$phone  = tph_phone_digits( $fields['email']['value'] ?? '' );
+		if ( 10 !== strlen( $phone ) ) {
+			return;
+		}
+		foreach ( array_keys( get_option( TPH_PARTIAL_INDEX, [] ) ) as $token ) {
+			$p = get_option( 'tph_partial_' . $token, [] );
+			if ( empty( $p['sent'] ) && tph_phone_digits( $p['phone'] ?? '' ) === $phone ) {
+				$p['done'] = 1;
+				update_option( 'tph_partial_' . $token, $p, false );
+			}
+		}
+	},
+	5
+);
+
+add_action( 'tph_partial_flush', 'tph_partial_flush' );
+
+function tph_partial_flush() {
+	$index   = get_option( TPH_PARTIAL_INDEX, [] );
+	$pending = false;
+	foreach ( array_keys( $index ) as $token ) {
+		$key = 'tph_partial_' . $token;
+		$p   = get_option( $key, [] );
+		if ( ! $p || ! empty( $p['done'] ) || ! empty( $p['sent'] ) ) {
+			delete_option( $key );
+			unset( $index[ $token ] );
+			continue;
+		}
+		if ( time() - (int) $p['last'] < TPH_PARTIAL_WAIT ) {
+			$pending = true;
+			continue;
+		}
+		$p['sent'] = 1; // Before sending, so an overlapping run can't send it twice.
+		update_option( $key, $p, false );
+		tph_partial_send( $p );
+		delete_option( $key );
+		unset( $index[ $token ] );
+	}
+	update_option( TPH_PARTIAL_INDEX, $index, false );
+	if ( $pending && ! wp_next_scheduled( 'tph_partial_flush' ) ) {
+		wp_schedule_single_event( time() + 60, 'tph_partial_flush' );
+	}
+}
+
+/** Same shape as a finished form's lead, so REsimpli and the sheet get it the same way. */
+function tph_partial_lead( array $p ) {
+	$name  = preg_split( '/\s+/', trim( $p['name'] ?? '' ), 2 );
+	$times = [ 'As soon as possible' => 'ASAP', 'Just exploring' => 'Not Sure', '1 to 3 months' => 'Sometime in next few months' ];
+	$tl    = $p['timeline'] ?? '';
+	$note  = [ 'UNFINISHED FORM - left after step ' . (int) $p['step'] . ' of 3. Call them now.' ];
+	foreach ( [ 'situation' => 'Situation', 'notes' => 'Notes', 'consent' => 'Consent' ] as $k => $label ) {
+		if ( ! empty( $p[ $k ] ) ) {
+			$note[] = $label . ': ' . $p[ $k ];
+		}
+	}
+	if ( '' !== $tl && ! isset( $times[ $tl ] ) ) {
+		$note[] = 'Timeline: ' . $tl;
+	}
+	return [
+		'firstName'   => $name[0] ?? '',
+		'lastName'    => $name[1] ?? '',
+		'phone'       => $p['phone'] ?? '',
+		'email'       => $p['email'] ?? '',
+		'timeline'    => $times[ $tl ] ?? '',
+		'condition'   => $p['condition'] ?? '',
+		'askingPrice' => '',
+		'reason'      => implode( ' | ', $note ),
+		'zip'         => '',
+		'city'        => '',
+		'state'       => '',
+		'address'     => $p['address'] ?? '',
+		'sourcePage'  => ! empty( $p['page'] ) ? esc_url_raw( $p['page'] ) : home_url( '/' ),
+	];
+}
+
+function tph_partial_send( array $p ) {
+	$lead = tph_partial_lead( $p );
+	if ( function_exists( 'tph_send_to_resimpli' ) ) {
+		$lead['sentToResimpli'] = tph_send_to_resimpli( $lead );
+	}
+	if ( function_exists( 'tph_send_to_sheet' ) ) {
+		tph_send_to_sheet( $lead );
+	}
+	$to   = defined( 'TPH_EMAIL' ) ? TPH_EMAIL : get_option( 'admin_email' );
+	$body = "Someone started the cash offer form but didn't finish it. Call or text them now.\n\n"
+		. 'Phone: ' . $lead['phone'] . "\nAddress: " . $lead['address']
+		. ( '' !== trim( $lead['firstName'] . $lead['lastName'] ) ? "\nName: " . trim( $lead['firstName'] . ' ' . $lead['lastName'] ) : '' )
+		. ( '' !== $lead['email'] ? "\nEmail: " . $lead['email'] : '' )
+		. ( '' !== $lead['condition'] ? "\nCondition: " . $lead['condition'] : '' )
+		. ( ! empty( $p['timeline'] ) ? "\nTimeline: " . $p['timeline'] : '' )
+		. "\n" . $lead['reason'] . "\nPage: " . $lead['sourcePage']
+		. ( isset( $lead['sentToResimpli'] ) ? "\nREsimpli: " . $lead['sentToResimpli'] : '' );
+	wp_mail( $to, 'Unfinished lead: ' . $lead['address'] . ' - ' . $lead['phone'], $body );
 }
