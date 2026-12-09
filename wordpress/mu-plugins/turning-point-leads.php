@@ -70,9 +70,12 @@ function tph_map_fields( array $fields ) {
 		if ( '' === $value ) {
 			continue;
 		}
-		$keys    = [ strtolower( (string) $id ), strtolower( (string) ( $field['title'] ?? '' ) ) ];
+		$label = strtolower( trim( (string) ( $field['title'] ?? '' ) ) );
+		// Label first: it's what the seller saw. The live form's IDs don't match their labels
+		// (ID "name" is Property Address, ID "email" is Phone), so IDs are only a fallback.
+		// Long labels (consent checkboxes mention "phone calls" and "emails") are skipped.
+		$keys    = [ strlen( $label ) <= 40 ? $label : '', strtolower( (string) $id ) ];
 		$matched = false;
-		// Try the field ID against every pattern first, then the label.
 		foreach ( $keys as $k ) {
 			foreach ( $patterns as $key => $regex ) {
 				if ( '' !== $k && '' === $lead[ $key ] && preg_match( $regex, $k ) ) {

@@ -1,6 +1,6 @@
 <?php
 // Run: php tests/seo-plugin.test.php [dir-with-saved-pages]  (stubs the WordPress functions the plugin uses)
-define( 'ABSPATH', __DIR__ );
+define( 'ABSPATH', __DIR__ . '/' ); // WordPress's ABSPATH ends with a slash.
 define( 'WPMU_PLUGIN_URL', 'https://investturningpoint.com/wp-content/mu-plugins' );
 function remove_action( ...$a ) { $GLOBALS['removed'][] = $a[1]; }
 $GLOBALS['hooks'] = [];
@@ -15,6 +15,7 @@ function is_page() { return true; }
 function get_queried_object() { return (object) [ 'post_name' => $GLOBALS['slug'] ]; }
 function is_admin() { return false; }
 function wp_doing_ajax() { return false; }
+function wp_unslash( $v ) { return $v; }
 function esc_html( $v ) { return htmlspecialchars( $v ); }
 function sanitize_title( $v ) { return preg_replace( '/[^a-z0-9-]/', '', strtolower( $v ) ); }
 function add_shortcode( $t, $cb ) { $GLOBALS['hooks'][ 'shortcode_' . $t ][] = $cb; }
@@ -101,6 +102,41 @@ $y = tph_seo_fix_html( '<span class="elementor-counter-number" data-to-value="15
 $expect = (int) gmdate( 'Y' ) - 2019 - ( (int) gmdate( 'n' ) < 2 ? 1 : 0 );
 check( "years counter shows $expect, not 15", false !== strpos( $y, '>' . $expect . '</span>' ) );
 
+// Auto-updates: everything but the page builder trio.
+$au = end( $GLOBALS['hooks']['auto_update_plugin'] );
+check( 'plugins auto-update, builder trio left alone', true === $au( null, (object) [ 'slug' => 'litespeed-cache' ] ) && null === $au( null, (object) [ 'slug' => 'elementor-pro' ] ) && null === $au( null, (object) [ 'slug' => 'elementskit-lite' ] ) );
+// readme.html removal.
+file_put_contents( ABSPATH . 'readme.html', 'x' );
+tph_remove_readme();
+check( 'readme.html removed', ! file_exists( ABSPATH . 'readme.html' ) );
+
+// Spam filter (made-up examples shaped like the real leads and the spam in the sheet).
+$lead = function ( $phone, $email, $reason ) {
+	return [
+		'field_69feae3' => [ 'title' => 'Full Name', 'value' => 'Pat Seller' ],
+		'name'          => [ 'title' => ' Property Address', 'value' => '100 Example St, Independence MO' ],
+		'email'         => [ 'title' => 'Phone', 'value' => $phone ],
+		'field_9c7cf18' => [ 'title' => 'Email', 'value' => $email ],
+		'field_b62ee84' => [ 'title' => 'Reason For Selling Your House', 'value' => $reason ],
+		'field_eb7952f' => [ 'title' => 'I agree to receive transactional or conversational communications via text messages, phone calls, and emails', 'value' => 'on' ],
+	];
+};
+check( 'spam: real-looking seller passes', '' === tph_spam_reason( $lead( '816-555-0142', 'pat@example.net', 'Inherited, needs repairs' ) ) );
+check( 'spam: (816) 555-0142 and +1 formats pass', '' === tph_spam_reason( $lead( '(816) 555-0142', 'a@b.net', 'x' ) ) && '' === tph_spam_reason( $lead( '+1 816 555 0142', 'a@b.net', 'x' ) ) );
+check( 'spam: email typed in phone box refused', 'phone' === tph_spam_reason( $lead( 'bot@example.com', 'bot@example.com', 'hi' ) ) );
+check( 'spam: short foreign number refused', 'phone' === tph_spam_reason( $lead( '89490928', 'a@b.net', 'hi' ) ) );
+check( 'spam: links refused', 'link' === tph_spam_reason( $lead( '8165550142', 'a@b.net', 'Get 50% OFF: https://example.shop' ) ) );
+check( 'spam: fake @investturningpoint.com sender refused', 'own-domain' === tph_spam_reason( $lead( '8165550142', 'sadie@investturningpoint.com', 'bags' ) ) );
+check( 'spam: hidden box filled refused', 'honeypot' === tph_spam_reason( $lead( '8165550142', 'a@b.net', 'x' ), 'http://bot' ) );
+$vh = end( $GLOBALS['hooks']['elementor_pro/forms/validation'] );
+$ah = new class { public $errors = []; function add_error( $f, $m ) { $this->errors[ $f ] = $m; } };
+$_POST = [];
+$vh( new class( $lead ) { private $l; function __construct( $l ) { $this->l = $l; } function get( $k ) { return ( $this->l )( '555', 'a@b.net', 'x' ); } }, $ah );
+check( 'spam: bad phone error shows on the Phone box', isset( $ah->errors['email'] ) && false !== strpos( $ah->errors['email'], '10-digit' ) );
+$ah->errors = [];
+$vh( new class( $lead ) { private $l; function __construct( $l ) { $this->l = $l; } function get( $k ) { return ( $this->l )( '8165550142', 'a@b.net', 'x' ); } }, $ah );
+check( 'spam: good lead gets no error', [] === $ah->errors );
+
 // Speed.
 check( 'emoji script and generator tag removed', in_array( 'print_emoji_detection_script', $GLOBALS['removed'], true ) && in_array( 'wp_generator', $GLOBALS['removed'], true ) );
 foreach ( array_merge( array_column( TPH_HEROES, 1 ), TPH_MOBILE_BACKGROUNDS ) as $path ) {
@@ -121,6 +157,7 @@ if ( $dir && is_dir( $dir ) ) {
 	$GLOBALS['slug'] = 'terms-of-use';
 	$out = tph_seo_fix_html( file_get_contents( "$dir/pg_terms-of-use.html" ) );
 	check( 'live terms: Dallas address replaced', false === strpos( $out, 'Greenville Avenue' ) && false !== strpos( $out, '25209 E Blue Mills Rd, Independence, MO 64058' ) );
+	check( 'live terms: California notice removed, 10.8 kept', false === strpos( $out, 'California' ) && false !== strpos( $out, '10.8 Entire Agreement' ) );
 	check( 'live terms: no Texas or Dallas left', ! preg_match( '/Texas|Dallas/', $out ) && 2 === substr_count( $out, 'Jackson County, Missouri' ) && false !== strpos( $out, 'laws of the State of Missouri' ) );
 	foreach ( [ 'home', 'sell-your-house', 'about-us', 'contact-us', 'faqs', 'how-it-works' ] as $slug ) {
 		$GLOBALS['slug'] = $slug;
@@ -134,6 +171,25 @@ if ( $dir && is_dir( $dir ) ) {
 		if ( preg_match( '#"@type":"LocalBusiness".*?"areaServed":\[(.*?)\]#s', $out, $ls ) ) { check( "live $slug: schema lists Kansas side", false !== strpos( $ls[1], 'Overland Park, KS' ) && false === strpos( $ls[1], 'Buckner' ) ); }
 		check( "live $slug: fonts trimmed to used weights", false === strpos( $out, '900italic' ) && false !== strpos( $out, TPH_FONT_FAMILIES ) );
 		check( "live $slug: consent links fixed", false === strpos( $out, '"https:/investturningpoint' ) && false === strpos( $out, "privacy-policy/\n" ) );
+		if ( 'home' === $slug ) {
+			$sell = file_get_contents( "$dir/pg_sell-your-house.html" );
+			$w0   = strpos( $sell, '<div class="elementor-element elementor-element-748b39b' );
+			$form = substr( $sell, $w0, strpos( $sell, '</form>', $w0 ) + 7 - $w0 ) . '</div></div>';
+			$form = str_replace( 'name="post_id" value="96"', 'name="post_id" value="86"', $form ); // As Elementor renders it on the home page.
+			$GLOBALS['tph_home_form'] = tph_home_form_wrap( $form );
+			check( 'home form: wraps and points submissions at the Sell page', false !== strpos( $GLOBALS['tph_home_form'], 'name="post_id" value="96"' ) && false !== strpos( $GLOBALS['tph_home_form'], 'class="elementor elementor-96 tph-home-form"' ) );
+			check( 'home form: wrong widget is refused', '' === tph_home_form_wrap( '<form><input name="form_id" value="zzz"></form>' ) );
+			ob_start(); tph_seo_speed_head(); $speed = ob_get_clean(); // Mentions the hero id in <head> too.
+			$withform = tph_seo_fix_html( str_replace( '<head>', '<head>' . $speed, file_get_contents( "$dir/pg_home.html" ) ) );
+			$h  = strpos( $withform, 'elementor-top-section elementor-element elementor-element-3ce52ad5' ); $f = strpos( $withform, 'tph-home-form"' ); $n = strpos( $withform, 'elementor-element-1fd06ba' );
+			check( 'home form: inserted right after the top section', $h < $f && $f < $n && 1 === substr_count( $withform, 'id="get-offer"' ) );
+			check( 'home form: consent links fixed inside it too', false === strpos( $withform, '"https:/investturningpoint' ) );
+			$GLOBALS['tph_home_form'] = '';
+		}
+		if ( false !== strpos( $out, '<form class="elementor-form"' ) ) {
+			check( "live $slug: lead form has the hidden spam box", substr_count( $out, '<form class="elementor-form"' ) === substr_count( $out, 'name="tph_website"' ) );
+		}
+		check( "live $slug: logo says Homes", false === strpos( $out, 'uploads/2024/09/Turning-1' ) && false === strpos( $out, 'removebg-preview' ) && false !== strpos( $out, 'tph-assets/turning-point-homes-logo.png' ) );
 		check( "live $slug: typo fixed", false === strpos( $out, 'How We WOrk' ) && false === strpos( $out, 'Turning Point Investment?' ) );
 	}
 }

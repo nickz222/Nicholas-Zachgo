@@ -35,8 +35,23 @@ $src = file_get_contents( __DIR__ . '/../wordpress/mu-plugins/turning-point-lead
 $fails = 0;
 function check( $name, $ok ) { global $fails; echo ( $ok ? 'PASS ' : 'FAIL ' ) . $name . "\n"; if ( ! $ok ) $fails++; }
 
+
 // Load with a sheet URL set so sends can be observed.
 eval( '?>' . str_replace( "const TPH_SHEET_URL = '';", "const TPH_SHEET_URL = 'https://script.google.com/macros/s/X/exec';", $src ) );
+
+// The live Sell Your House form (Dec 2026): Elementor IDs don't match the labels.
+$live = tph_map_fields( [
+	'field_69feae3' => [ 'title' => 'Full Name', 'value' => 'Jane Seller', 'type' => 'text' ],
+	'name'          => [ 'title' => ' Property Address', 'value' => '123 Maple St, Raytown MO', 'type' => 'text' ],
+	'email'         => [ 'title' => 'Phone', 'value' => '816-555-0100', 'type' => 'text' ],
+	'field_9c7cf18' => [ 'title' => 'Email', 'value' => 'jane@example.com', 'type' => 'email' ],
+	'field_b62ee84' => [ 'title' => 'Reason For Selling Your House', 'value' => 'Inherited it', 'type' => 'textarea' ],
+	'field_eb7952f' => [ 'title' => 'I agree to receive transactional or conversational communications from Turning Point Homes LLC via text messages, phone calls, and emails', 'value' => 'on', 'type' => 'acceptance' ],
+] );
+check( 'live form: name from Full Name', 'Jane' === $live['firstName'] && 'Seller' === $live['lastName'] );
+check( 'live form: address from Property Address', '123 Maple St, Raytown MO' === $live['address'] );
+check( 'live form: phone and email in the right columns', '816-555-0100' === $live['phone'] && 'jane@example.com' === $live['email'] );
+check( 'live form: reason kept', 0 === strpos( $live['reason'], 'Inherited it' ) );
 
 // Typical Elementor default form: name / email / message, ids like "name", "field_abc".
 $h = new Handler();

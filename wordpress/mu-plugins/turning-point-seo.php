@@ -333,6 +333,28 @@ function tph_seo_fix_html( $html ) {
 		$html = preg_replace( '#</title>#i', "</title>\n" . '<meta name="description" content="' . esc_attr( $page['desc'] ) . '">', $html, 1 );
 	}
 
+	// Logo said "Turning Point Investments"; the business is Turning Point Homes everywhere
+	// else (Google profile, schema, copy). Same mark and font, bottom line changed.
+	$html = preg_replace_callback(
+		'#<img\b[^>]*uploads/2024/09/(Turning-1|Turning_Point_Logo-removebg-preview)[^>]*>#',
+		function ( $m ) {
+			$file = 'Turning-1' === $m[1] ? 'turning-point-homes-logo.png' : 'turning-point-homes-logo-white.png';
+			$tag  = preg_replace( '#\s(srcset|sizes)="[^"]*"#', '', $m[0] );
+			$tag  = preg_replace( '#\ssrc="[^"]*"#', ' src="' . WPMU_PLUGIN_URL . '/tph-assets/' . $file . '"', $tag );
+			return preg_replace( '#\salt="[^"]*"#', ' alt="Turning Point Homes logo"', $tag );
+		},
+		$html
+	);
+
+	if ( 'home' === tph_seo_slug() ) {
+		$html = tph_insert_home_form( $html );
+	}
+
+	// Terms of Use 10.7 was a California consumer notice copied from another company's template.
+	$html = preg_replace( '#<p>10\.7 Notice Regarding Electronic Commercial Service for California Users.*?</p>\s*#s', '', $html );
+
+	$html = tph_add_honeypot( $html );
+
 	// Only download the font weights the site uses.
 	$html = preg_replace( '#(fonts\.googleapis\.com/css\?family=)Montserrat%3A[^&\'"]*#', '${1}' . TPH_FONT_FAMILIES, $html );
 
@@ -480,3 +502,193 @@ add_action(
 	},
 	6
 );
+
+/* 8. Lead form on the home page ------------------------------------------- */
+
+// The home page only had buttons to the form. Show the Sell Your House page's own form
+// (same fields, same lead handling) right under the home page's top section.
+const TPH_FORM_POST_ID   = 96;        // Sell Your House page.
+const TPH_FORM_WIDGET_ID = '748b39b'; // Its form widget.
+const TPH_HOME_HERO_ID   = '3ce52ad5';
+
+add_action(
+	'template_redirect',
+	function () {
+		if ( is_front_page() && ! is_admin() && ! isset( $_GET['elementor-preview'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			$GLOBALS['tph_home_form'] = tph_home_form_html();
+		}
+	},
+	19 // Before the output buffer starts (priority 20): Elementor can't render inside it.
+);
+
+add_action(
+	'wp_enqueue_scripts',
+	function () {
+		if ( ! is_front_page() || ! class_exists( '\Elementor\Core\Files\CSS\Post' ) ) {
+			return;
+		}
+		\Elementor\Core\Files\CSS\Post::create( TPH_FORM_POST_ID )->enqueue(); // The form's colors and sizes.
+		wp_enqueue_style( 'widget-forms' );
+	},
+	20
+);
+
+function tph_find_element( array $elements, $id ) {
+	foreach ( $elements as $el ) {
+		if ( ( $el['id'] ?? '' ) === $id ) {
+			return $el;
+		}
+		$found = tph_find_element( $el['elements'] ?? [], $id );
+		if ( $found ) {
+			return $found;
+		}
+	}
+	return null;
+}
+
+function tph_home_form_html() {
+	if ( ! class_exists( '\Elementor\Plugin' ) || ! class_exists( '\ElementorPro\Plugin' ) ) {
+		return '';
+	}
+	try {
+		$elementor = \Elementor\Plugin::$instance;
+		$doc       = $elementor->documents->get( TPH_FORM_POST_ID );
+		$data      = $doc ? tph_find_element( $doc->get_elements_data(), TPH_FORM_WIDGET_ID ) : null;
+		$widget    = $data ? $elementor->elements_manager->create_element_instance( $data ) : null;
+		if ( ! $widget ) {
+			return '';
+		}
+		ob_start();
+		$widget->print_element();
+		$form = ob_get_clean();
+	} catch ( \Throwable $e ) {
+		return '';
+	}
+	return tph_home_form_wrap( $form );
+}
+
+// Elementor fills post_id with the page being viewed; submissions must point at the page
+// that owns the form, or Elementor can't find it.
+function tph_home_form_wrap( $form ) {
+	if ( false === strpos( $form, 'name="form_id" value="' . TPH_FORM_WIDGET_ID . '"' ) ) {
+		return '';
+	}
+	$form = preg_replace( '#(name="post_id" value=")\d+(")#', '${1}' . TPH_FORM_POST_ID . '${2}', $form );
+	return '<div class="elementor elementor-' . TPH_FORM_POST_ID . ' tph-home-form" id="get-offer"><div class="tph-home-form-inner">'
+		. '<h2>Get Your Free Cash Offer</h2><p>Tell us about the house. We\'ll call you with a fair, no-obligation offer, usually within 24 hours.</p>'
+		. $form . '</div></div>'
+		. '<style>.tph-home-form{background:linear-gradient(130deg,#030C10 0%,#145A77 100%);padding:48px 16px}'
+		. '.tph-home-form-inner{max-width:640px;margin:0 auto;color:#fff;text-align:center}'
+		. '.tph-home-form h2{color:#fff;font:700 clamp(26px,4vw,36px)/1.2 Montserrat,sans-serif;margin:0 0 8px}'
+		. '.tph-home-form-inner>p{margin:0 0 24px;font-size:17px}'
+		. '.tph-home-form .elementor-widget-form{width:100%!important;max-width:100%!important;text-align:left}</style>';
+}
+
+function tph_insert_home_form( $html ) {
+	$form = $GLOBALS['tph_home_form'] ?? '';
+	$hero = strpos( $html, 'elementor-top-section elementor-element elementor-element-' . TPH_HOME_HERO_ID . ' ' );
+	if ( '' === $form || false === $hero ) {
+		return $html;
+	}
+	$next = strpos( $html, '<section class="elementor-section elementor-top-section', $hero );
+	return false === $next ? $html : substr( $html, 0, $next ) . $form . substr( $html, $next );
+}
+
+/* 9. Housekeeping on the server ---------------------------------------------- */
+
+// readme.html tells attackers the exact WordPress version. WordPress puts it back after
+// each core update, so remove it again whenever an admin page loads or an update finishes.
+function tph_remove_readme() {
+	$file = ABSPATH . 'readme.html';
+	if ( file_exists( $file ) && is_writable( $file ) ) {
+		@unlink( $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	}
+}
+add_action( 'admin_init', 'tph_remove_readme' );
+add_action( 'upgrader_process_complete', 'tph_remove_readme', 20 );
+
+// Security updates for plugins install themselves (WordPress emails the admin after each).
+// The page builder trio is left for you to update together by hand, after a backup,
+// because a mismatched Elementor / Elementor Pro / ElementsKit can break page layouts.
+const TPH_MANUAL_UPDATE_PLUGINS = [ 'elementor', 'elementor-pro', 'elementskit-lite' ];
+add_filter(
+	'auto_update_plugin',
+	function ( $update, $item ) {
+		$slug = is_object( $item ) && isset( $item->slug ) ? $item->slug : '';
+		return in_array( $slug, TPH_MANUAL_UPDATE_PLUGINS, true ) ? $update : true;
+	},
+	10,
+	2
+);
+
+/* 10. Spam filter for the lead forms ----------------------------------------- */
+
+// Your leads sheet had ~20 spam messages in Nov 2026 (dog harnesses, SEO pitches, link
+// spam), several of them pushed on into REsimpli. A submission is refused when:
+// - the hidden "website" box is filled (people can't see it; bots fill every box),
+// - the phone isn't a 10-digit US number (bots type emails or foreign numbers there),
+// - the email is @investturningpoint.com (bots fake your own domain), or
+// - any answer contains a web link.
+// Every real seller in the sheet passes these checks.
+const TPH_HONEYPOT = 'tph_website';
+
+function tph_spam_reason( array $fields, $honeypot = '' ) {
+	if ( '' !== trim( (string) $honeypot ) ) {
+		return 'honeypot';
+	}
+	foreach ( $fields as $id => $f ) {
+		$label = strtolower( trim( (string) ( $f['title'] ?? $id ) ) );
+		$value = trim( (string) ( $f['value'] ?? '' ) );
+		if ( '' === $value ) {
+			continue;
+		}
+		if ( preg_match( '#https?://|www\.|\.(com|net|org|ru|xyz|co)/#i', $value ) ) {
+			return 'link';
+		}
+		if ( strlen( $label ) <= 40 && preg_match( '/phone/', $label ) ) {
+			$digits = preg_replace( '/\D/', '', $value );
+			if ( ! preg_match( '/^1?\d{10}$/', $digits ) ) {
+				return 'phone';
+			}
+		}
+		if ( preg_match( '/@investturningpoint\.com$/i', $value ) ) {
+			return 'own-domain';
+		}
+	}
+	return '';
+}
+
+add_action(
+	'elementor_pro/forms/validation',
+	function ( $record, $ajax_handler ) {
+		$fields = (array) $record->get( 'fields' );
+		$reason = tph_spam_reason( $fields, wp_unslash( $_POST[ TPH_HONEYPOT ] ?? '' ) ); // phpcs:ignore WordPress.Security
+		if ( '' === $reason ) {
+			return;
+		}
+		// Point the message at the phone box when that's the problem; otherwise the first field.
+		$target = array_key_first( $fields );
+		foreach ( $fields as $id => $f ) {
+			$title = (string) ( $f['title'] ?? '' );
+			if ( 'phone' === $reason && strlen( $title ) <= 40 && preg_match( '/phone/i', $title ) ) { // Not the consent box ("phone calls").
+				$target = $id;
+				break;
+			}
+		}
+		$msg = 'phone' === $reason ? 'Please enter a 10-digit phone number so we can reach you.'
+			: ( 'link' === $reason ? 'Please remove any web links from your message.' : 'Sorry, we could not send that. Please call or text (816) 307-0725.' );
+		$ajax_handler->add_error( $target, $msg );
+	},
+	10,
+	2
+);
+
+// The hidden box, added to every Elementor form on the site.
+function tph_add_honeypot( $html ) {
+	return preg_replace(
+		'#(<form class="elementor-form"[^>]*>)#',
+		'${1}<div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">'
+			. '<label>Website<input type="text" name="' . TPH_HONEYPOT . '" tabindex="-1" autocomplete="off" value=""></label></div>',
+		$html
+	);
+}
