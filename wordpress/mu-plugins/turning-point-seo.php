@@ -712,6 +712,7 @@ form .tph-opt:hover{border-color:#ff8c00!important}
 .tph-step-nav{display:flex;flex-direction:column;align-items:stretch;gap:8px}
 form .tph-step-nav .tph-next{min-height:56px;width:100%;border:0;border-radius:6px;background:#d35f00;color:#fff;font:700 18px/1.2 "Open Sans",sans-serif;cursor:pointer}
 .tph-micro{margin:0;text-align:center;font-size:14px;opacity:.9}
+.tph-field-error{margin:6px 0 0;padding:6px 10px;border-radius:5px;background:#fdecea;color:#8a1c12;font-size:15px;font-weight:600}
 .tph-send-error{margin:8px 0 0;padding:10px 12px;border-radius:6px;background:#fdecea;color:#8a1c12;font-size:15px}.tph-send-error a{color:#8a1c12;font-weight:700}
 .tph-consent{margin:0;font-size:11.5px;line-height:1.45;opacity:.8;text-align:left}.tph-consent a{text-decoration:underline;color:inherit}
 .elementor-96 .tph-consent,.elementor-96 .tph-consent a{color:#fff!important;opacity:.92;text-shadow:0 1px 2px rgba(0,0,0,.6)}
@@ -1086,8 +1087,10 @@ const TPH_GSC_TOKEN  = '';  // Google Search Console HTML-tag verification code 
 add_action(
 	'wp_enqueue_scripts',
 	function () {
-		$file = TPH_MU_DIR . '/tph-assets/tph-form.js';
-		wp_enqueue_script( 'tph-form', WPMU_PLUGIN_URL . '/tph-assets/tph-form.js', [ 'jquery' ], (string) @filemtime( $file ), true );
+		// The live loader names a versioned copy (deploy/deploy-seo.sh), so a half-uploaded file is never served.
+		$js   = defined( 'TPH_FORM_JS' ) ? TPH_FORM_JS : 'tph-form.js';
+		$file = TPH_MU_DIR . '/tph-assets/' . $js;
+		wp_enqueue_script( 'tph-form', WPMU_PLUGIN_URL . '/tph-assets/' . $js, [ 'jquery' ], (string) @filemtime( $file ), true );
 	},
 	30
 );
@@ -1182,7 +1185,7 @@ function tph_spam_reason( array $fields, $honeypot = '', $seconds = null ) {
 				return 'phone';
 			}
 		}
-		if ( preg_match( '/@investturningpoint\.com$/i', $value ) ) {
+		if ( preg_match( '/@investturningpoint\.com$/i', $value ) && ! ( defined( 'TPH_EMAIL' ) && 0 === strcasecmp( $value, TPH_EMAIL ) ) ) {
 			return 'own-domain';
 		}
 	}
@@ -1206,9 +1209,17 @@ add_action(
 				$target = $id;
 				break;
 			}
+			if ( 'own-domain' === $reason && 'field_9c7cf18' === $id ) {
+				$target = $id;
+				break;
+			}
+			if ( 'link' === $reason && preg_match( '#https?://|www\.#i', (string) ( $f['value'] ?? '' ) ) ) {
+				$target = $id;
+				break;
+			}
 		}
-		$msg = 'phone' === $reason ? 'Please enter a 10-digit phone number so we can reach you.'
-			: ( 'link' === $reason ? 'Please remove any web links from your message.' : 'Sorry, we could not send that. Please call or text (816) 307-0725.' );
+		$msg = 'own-domain' === $reason ? 'Please use your own email address.' : ( 'phone' === $reason ? 'Please enter a 10-digit phone number so we can reach you.'
+			: ( 'link' === $reason ? 'Please remove any web links from your message.' : 'Sorry, we could not send that. Please call or text (816) 307-0725.' ) );
 		$ajax_handler->add_error( $target, $msg );
 	},
 	10,
@@ -1290,14 +1301,30 @@ function tph_home_areas_block( $html ) {
 // - Finished form: the thank-you page right away, then a sheet row with everything and a note
 //   on the same REsimpli lead (no second lead).
 // - Notes typed after their last "Next", then left: sent TPH_PARTIAL_WAIT seconds later.
+// Each browser visit has its own random token (sent with every save and with the finished form),
+// which is how the pieces are matched up. Records are kept for a day so a slow seller, a Back
+// button or a second tap can't create a second lead.
 // The seller never waits for REsimpli or the sheet: the reply goes back first and the sending
 // happens right after (tph_after_response), so a slow REsimpli can't break the form.
-const TPH_PARTIAL_WAIT  = 300;
-const TPH_PARTIAL_INDEX = 'tph_partial_index';
+const TPH_PARTIAL_WAIT = 300;
+const TPH_PARTIAL_KEEP = DAY_IN_SECONDS;
 
 function tph_phone_digits( $phone ) {
 	$d = preg_replace( '/\D/', '', (string) $phone );
 	return ( 11 === strlen( $d ) && '1' === $d[0] ) ? substr( $d, 1 ) : $d;
+}
+
+/** The visitor's IP (the site is behind Hostinger's CDN, which passes it on). */
+function tph_client_ip() {
+	foreach ( [ 'HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR' ] as $h ) {
+		if ( ! empty( $_SERVER[ $h ] ) ) {
+			$ip = trim( explode( ',', (string) $_SERVER[ $h ] )[0] );
+			if ( filter_var( $ip, FILTER_VALIDATE_IP ) ) {
+				return $ip;
+			}
+		}
+	}
+	return '';
 }
 
 /** Runs $fn after the visitor has their answer (the connection is closed first). */
@@ -1332,6 +1359,27 @@ function tph_local_time( $ts = null ) {
 	return ( new DateTime( '@' . ( $ts ?: time() ) ) )->setTimezone( new DateTimeZone( 'America/Chicago' ) )->format( 'M j, Y g:i a T' );
 }
 
+/** Reads an option straight from the database (other requests may have just changed it). */
+function tph_fresh_option( $name ) {
+	global $wpdb;
+	$v = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name ) );
+	return null === $v ? null : maybe_unserialize( $v );
+}
+
+/** Every saved step-by-step record: option name => record. */
+function tph_partial_all() {
+	global $wpdb;
+	$rows = $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'tph\\_partial\\_%' AND option_name NOT LIKE '%\\_lead'" );
+	$out  = [];
+	foreach ( (array) $rows as $name ) {
+		$p = tph_fresh_option( $name );
+		if ( is_array( $p ) ) {
+			$out[ $name ] = $p;
+		}
+	}
+	return $out;
+}
+
 add_action(
 	'rest_api_init',
 	function () {
@@ -1353,7 +1401,16 @@ function tph_partial_save( WP_REST_Request $req ) {
 	if ( ! preg_match( '/^[a-f0-9]{24,64}$/', $token ) ) {
 		return $no;
 	}
+	// Only from this site's own pages: browsers always send Origin on a POST like this.
+	$origin = (string) ( $req->get_header( 'origin' ) ?: $req->get_header( 'referer' ) );
+	$host   = wp_parse_url( home_url(), PHP_URL_HOST );
+	if ( '' === $origin || preg_replace( '/^www\./', '', (string) wp_parse_url( $origin, PHP_URL_HOST ) ) !== preg_replace( '/^www\./', '', (string) $host ) ) {
+		return $no;
+	}
 	// Same spam checks as the full form: honeypot, page open 3+ s, real phone, no links.
+	if ( ! is_numeric( $req->get_param( 'sec' ) ) ) {
+		return $no;
+	}
 	$p_in = [];
 	foreach ( [ 'address', 'phone', 'name', 'email', 'condition', 'timeline', 'situation', 'notes', 'page' ] as $f ) {
 		$v = $req->get_param( $f );
@@ -1370,7 +1427,7 @@ function tph_partial_save( WP_REST_Request $req ) {
 	if ( '' !== tph_spam_reason( $check, (string) $req->get_param( 'hp' ), $req->get_param( 'sec' ) ) ) {
 		return $no;
 	}
-	$ip   = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+	$ip   = tph_client_ip();
 	$rate = 'tph_prl_' . md5( $ip );
 	$hits = (int) get_transient( $rate );
 	if ( $hits > 60 ) {
@@ -1379,7 +1436,7 @@ function tph_partial_save( WP_REST_Request $req ) {
 	set_transient( $rate, $hits + 1, HOUR_IN_SECONDS );
 
 	$key = 'tph_partial_' . $token;
-	$p   = get_option( $key, [] );
+	$p   = tph_fresh_option( $key );
 	$p   = is_array( $p ) ? $p : [];
 	if ( ! empty( $p['done'] ) ) {
 		return new WP_REST_Response( [ 'ok' => true ] );
@@ -1392,6 +1449,15 @@ function tph_partial_save( WP_REST_Request $req ) {
 	$p = array_merge( $p, $p_in );
 	if ( 10 !== strlen( tph_phone_digits( $p['phone'] ?? '' ) ) || mb_strlen( $p['address'] ?? '' ) < 5 ) {
 		return $no;
+	}
+	// A new lead: at most 5 a day for one phone number, so nobody can flood one person's number.
+	if ( empty( $p['sent'] ) ) {
+		$per_phone = 'tph_pph_' . tph_phone_digits( $p['phone'] );
+		$n         = (int) get_transient( $per_phone );
+		if ( $n >= 5 ) {
+			return new WP_REST_Response( [ 'ok' => false ], 429 );
+		}
+		set_transient( $per_phone, $n + 1, DAY_IN_SECONDS );
 	}
 	if ( empty( $p['consent'] ) ) {
 		// Consent record: the step-1 button sits right under the call/text disclosure.
@@ -1415,11 +1481,12 @@ function tph_partial_save( WP_REST_Request $req ) {
 			$p['base'] = tph_partial_snapshot( $p );
 		}
 	}
+	// The finished form may have arrived while this request ran: never undo its "done".
+	$now = tph_fresh_option( $key );
+	if ( is_array( $now ) && ! empty( $now['done'] ) ) {
+		return new WP_REST_Response( [ 'ok' => true ] );
+	}
 	update_option( $key, $p, false );
-
-	$index           = get_option( TPH_PARTIAL_INDEX, [] );
-	$index[ $token ] = time();
-	update_option( TPH_PARTIAL_INDEX, $index, false );
 	if ( ! wp_next_scheduled( 'tph_partial_flush' ) ) {
 		wp_schedule_single_event( time() + TPH_PARTIAL_WAIT + 10, 'tph_partial_flush' );
 	}
@@ -1435,13 +1502,13 @@ function tph_partial_save( WP_REST_Request $req ) {
 
 /** The answers as they stood when last sent, to tell what's new. */
 function tph_partial_snapshot( array $p ) {
-	return array_intersect_key( $p, array_flip( [ 'name', 'email', 'condition', 'timeline', 'situation', 'notes' ] ) );
+	return array_intersect_key( $p, array_flip( [ 'address', 'phone', 'name', 'email', 'condition', 'timeline', 'situation', 'notes' ] ) );
 }
 
-/** The answers added since they were last sent, as "Label: value" lines. */
+/** The answers added or changed since they were last sent, as "Label: value" lines. */
 function tph_partial_changes( array $p ) {
 	$out = [];
-	foreach ( [ 'name' => 'Name', 'email' => 'Email', 'condition' => 'Condition', 'timeline' => 'Timeline', 'situation' => 'Situation', 'notes' => 'Notes' ] as $k => $label ) {
+	foreach ( [ 'address' => 'Corrected address', 'phone' => 'Corrected phone', 'name' => 'Name', 'email' => 'Email', 'condition' => 'Condition', 'timeline' => 'Timeline', 'situation' => 'Situation', 'notes' => 'Notes' ] as $k => $label ) {
 		if ( ! empty( $p[ $k ] ) && ( $p['base'][ $k ] ?? '' ) !== $p[ $k ] ) {
 			$out[] = $label . ': ' . $p[ $k ];
 		}
@@ -1452,9 +1519,8 @@ function tph_partial_changes( array $p ) {
 /** The REsimpli lead id the first send stored, waiting briefly if that send is still running. */
 function tph_partial_wait_lead_id( $key ) {
 	// Kept in its own option so the seller's next save can't overwrite it.
-	for ( $i = 0; $i < 12; $i++ ) {
-		wp_cache_delete( $key . '_lead', 'options' );
-		$id = get_option( $key . '_lead', null );
+	for ( $i = 0; $i < 15; $i++ ) {
+		$id = tph_fresh_option( $key . '_lead' );
 		if ( null !== $id ) {
 			return (string) $id;
 		}
@@ -1469,47 +1535,62 @@ function tph_partial_wait_lead_id( $key ) {
 add_action(
 	'elementor_pro/forms/new_record',
 	function ( $record, $ajax_handler ) {
-		if ( empty( $ajax_handler->is_success ) ) {
+		if ( empty( $ajax_handler->is_success ) || ! function_exists( 'tph_map_fields' ) ) {
 			return;
 		}
 		$fields = (array) $record->get( 'fields' );
 		$phone  = tph_phone_digits( $fields['email']['value'] ?? '' );
-		if ( 10 !== strlen( $phone ) ) {
-			return;
-		}
-		$match = '';
-		$index = get_option( TPH_PARTIAL_INDEX, [] );
-		arsort( $index ); // Newest first.
-		foreach ( array_keys( $index ) as $token ) {
-			$p = get_option( 'tph_partial_' . $token, [] );
-			if ( $p && empty( $p['done'] ) && tph_phone_digits( $p['phone'] ?? '' ) === $phone ) {
-				if ( '' === $match ) {
-					$match = 'tph_partial_' . $token;
-				}
-				$p['done'] = 1;
-				update_option( 'tph_partial_' . $token, $p, false );
+		// phpcs:ignore WordPress.Security.NonceVerification
+		$token = isset( $_POST['tph_token'] ) ? (string) wp_unslash( $_POST['tph_token'] ) : '';
+		$match = null;
+		if ( preg_match( '/^[a-f0-9]{24,64}$/', $token ) ) {
+			$p = tph_fresh_option( 'tph_partial_' . $token );
+			if ( is_array( $p ) ) {
+				$match = 'tph_partial_' . $token;
 			}
 		}
-		if ( '' === $match || ! function_exists( 'tph_map_fields' ) ) {
+		if ( ! $match && 10 === strlen( $phone ) ) { // No token (an old page in the cache): same phone in the last day.
+			foreach ( tph_partial_all() as $name => $p ) {
+				if ( tph_phone_digits( $p['phone'] ?? '' ) === $phone && time() - (int) ( $p['last'] ?? 0 ) < DAY_IN_SECONDS ) {
+					$match = $name;
+				}
+			}
+		}
+		if ( ! $match ) {
 			return;
 		}
+		$p = tph_fresh_option( $match );
 		remove_action( 'elementor_pro/forms/new_record', 'tph_handle_form', 10 );
 		$ajax_handler->add_response_data( 'redirect_url', home_url( '/thank-you/' ) );
+		$again     = ! empty( $p['finished'] ); // A second tap, or Back then Send again.
+		$p['done'] = 1;
+		$p['finished'] = 1;
+		$p['last'] = time();
+		update_option( $match, $p, false );
+		if ( $again ) {
+			return;
+		}
 		$referer = isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : home_url( '/' );
 		tph_after_response(
-			function () use ( $fields, $match, $referer ) {
-				$map  = defined( 'TPH_FIELD_MAP' ) ? TPH_FIELD_MAP : [];
-				$lead = tph_map_fields( $fields, $map );
+			function () use ( $fields, $match, $referer, $p ) {
+				$lead = array_merge(
+					array_fill_keys( [ 'firstName', 'lastName', 'phone', 'email', 'timeline', 'condition', 'askingPrice', 'reason', 'zip', 'city', 'state', 'address' ], '' ),
+					(array) tph_map_fields( $fields, defined( 'TPH_FIELD_MAP' ) ? TPH_FIELD_MAP : [] )
+				);
 				$lead['sourcePage'] = $referer;
-				$answers            = $lead['reason'];
+				$answers            = (string) $lead['reason'];
 				$lead['reason']     = 'FINISHED FORM (all 3 steps) - same seller as the step 1 lead. ' . $answers;
-				$p                  = get_option( $match, [] );
 				$p['leadId']        = tph_partial_wait_lead_id( $match );
 				if ( '' !== $p['leadId'] ) {
 					$lines = [ 'Website form finished (all 3 steps).' ];
 					foreach ( [ 'firstName' => 'First name', 'lastName' => 'Last name', 'email' => 'Email' ] as $k => $label ) {
-						if ( '' !== $lead[ $k ] ) {
+						if ( '' !== (string) $lead[ $k ] ) {
 							$lines[] = $label . ': ' . $lead[ $k ];
+						}
+					}
+					foreach ( [ 'phone' => 'Phone', 'address' => 'Address' ] as $k => $label ) {
+						if ( tph_phone_digits( $lead[ $k ] ) !== tph_phone_digits( $p['base'][ $k ] ?? '' ) || ( 'address' === $k && $lead[ $k ] !== ( $p['base'][ $k ] ?? '' ) ) ) {
+							$lines[] = 'Corrected ' . strtolower( $label ) . ': ' . $lead[ $k ];
 						}
 					}
 					if ( '' !== $answers && 'Not specified' !== $answers ) {
@@ -1525,8 +1606,6 @@ add_action(
 				if ( function_exists( 'tph_send_to_sheet' ) ) {
 					tph_send_to_sheet( $lead );
 				}
-				delete_option( $match );
-				delete_option( $match . '_lead' );
 			}
 		);
 	},
@@ -1537,35 +1616,36 @@ add_action(
 add_action( 'tph_partial_flush', 'tph_partial_flush' );
 
 // Notes typed after the last "Next" tap and then left: sent once the seller has been idle.
+// Records stay a day (so the finished form still matches), then are removed.
 function tph_partial_flush() {
-	$index   = get_option( TPH_PARTIAL_INDEX, [] );
 	$pending = false;
-	foreach ( array_keys( $index ) as $token ) {
-		$key = 'tph_partial_' . $token;
-		$p   = get_option( $key, [] );
-		if ( ! $p || ! empty( $p['done'] ) ) {
-			if ( ! $p || time() - (int) ( $p['last'] ?? 0 ) > HOUR_IN_SECONDS ) {
-				delete_option( $key );
-				delete_option( $key . '_lead' );
-				unset( $index[ $token ] );
-			}
+	foreach ( tph_partial_all() as $key => $p ) {
+		$idle = time() - (int) ( $p['last'] ?? 0 );
+		if ( $idle > TPH_PARTIAL_KEEP ) {
+			delete_option( $key );
+			delete_option( $key . '_lead' );
 			continue;
 		}
-		if ( time() - (int) $p['last'] < TPH_PARTIAL_WAIT ) {
+		if ( ! empty( $p['done'] ) || empty( $p['sent'] ) ) {
+			continue;
+		}
+		if ( $idle < TPH_PARTIAL_WAIT ) {
 			$pending = true;
 			continue;
 		}
-		delete_option( $key ); // Before sending, so an overlapping run can't send it twice.
-		unset( $index[ $token ] );
 		$changes = tph_partial_changes( $p );
-		if ( $changes ) {
-			tph_partial_send( $key, $p, 'left', $changes );
+		if ( ! $changes ) {
+			continue;
 		}
-		delete_option( $key . '_lead' );
+		$p['base'] = tph_partial_snapshot( $p ); // Before sending, so an overlapping run can't send it twice.
+		update_option( $key, $p, false );
+		tph_partial_send( $key, $p, 'left', $changes );
 	}
-	update_option( TPH_PARTIAL_INDEX, $index, false );
 	if ( $pending && ! wp_next_scheduled( 'tph_partial_flush' ) ) {
 		wp_schedule_single_event( time() + 60, 'tph_partial_flush' );
+	}
+	if ( ! wp_next_scheduled( 'tph_partial_flush' ) ) {
+		wp_schedule_single_event( time() + 6 * HOUR_IN_SECONDS, 'tph_partial_flush' ); // Daily-ish cleanup.
 	}
 }
 
@@ -1680,18 +1760,14 @@ function tph_partial_lead_id( array $p ) {
 	return $list && $list[0] < 300 ? tph_first_id( $list[1]['data'] ?? [] ) : '';
 }
 
-/** The first record id ("_id") in an API answer, however deep. */
+/** The first lead's id in a /lead/list answer (a list of leads, or one under "items"/"list"). */
 function tph_first_id( $data ) {
 	if ( ! is_array( $data ) ) {
 		return '';
 	}
-	if ( isset( $data['_id'] ) && is_string( $data['_id'] ) ) {
-		return $data['_id'];
-	}
-	foreach ( $data as $v ) {
-		$id = tph_first_id( $v );
-		if ( '' !== $id ) {
-			return $id;
+	foreach ( [ $data, $data['items'] ?? null, $data['list'] ?? null, $data['leads'] ?? null ] as $rows ) {
+		if ( is_array( $rows ) && isset( $rows[0]['_id'] ) && is_string( $rows[0]['_id'] ) ) {
+			return $rows[0]['_id'];
 		}
 	}
 	return '';

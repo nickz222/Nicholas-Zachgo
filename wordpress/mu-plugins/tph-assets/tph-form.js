@@ -119,11 +119,16 @@
 			var f = fmtPhone(phoneIn.value);
 			if (f !== phoneIn.value && digits(phoneIn.value).length <= 10) phoneIn.value = f;
 		});
-		var tok = token(), saved = false, saveTimer = null;
+		var tok = token(), saved = false, saveTimer = null, submitting = false;
+		var tokIn = document.createElement('input');
+		tokIn.type = 'hidden';
+		tokIn.name = 'tph_token';
+		tokIn.value = tok;
+		form.appendChild(tokIn);
 		var endpoint = '/?rest_route=/tph/v1/partial';
 		function field(n) { var i = form.querySelector('input[name="' + n + '"]'); return i ? i.value : ''; }
 		function save(step, advance) {
-			if (!saved) return;
+			if (!saved || submitting) return;
 			var data = new FormData();
 			data.append('t', tok);
 			data.append('step', step || cur + 1);
@@ -139,7 +144,16 @@
 			data.append('page', location.href.split('#')[0]);
 			data.append('hp', field('tph_website'));
 			data.append('sec', field('tph_t') || '9');
-			try { fetch(endpoint, { method: 'POST', body: data, credentials: 'same-origin', keepalive: true }).catch(function () {}); } catch (e) {}
+			send(data, advance ? 3 : 1);
+		}
+		// Tries again (up to 3 times for a "Next") if the signal drops or the server hiccups.
+		function send(data, tries) {
+			var retry = function () { if (tries > 1) setTimeout(function () { send(data, tries - 1); }, 2000); };
+			try {
+				fetch(endpoint, { method: 'POST', body: data, credentials: 'same-origin', keepalive: true })
+					.then(function (r) { if (r.status >= 500 || r.status === 429) retry(); })
+					.catch(retry);
+			} catch (e) { retry(); }
 		}
 		function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(function () { save(); }, 1200); }
 		[nameIn, emailIn, notes].forEach(function (i) { i.addEventListener('change', function () { save(); }); });
@@ -173,6 +187,18 @@
 		var btnText = submit.querySelector('.elementor-button-text');
 		if (btnText) btnText.textContent = 'Send Me My Offer';
 
+		// A short message under a field (the browser's own bubble vanishes on phones).
+		function fieldError(input, msg) {
+			var g = input.closest('.elementor-field-group') || input.parentNode;
+			var m = g.querySelector('.tph-field-error');
+			if (!msg) { if (m) m.parentNode.removeChild(m); input.removeAttribute('aria-invalid'); return; }
+			if (!m) { m = el('p', 'tph-field-error'); m.setAttribute('role', 'alert'); g.appendChild(m); }
+			m.textContent = msg;
+			input.setAttribute('aria-invalid', 'true');
+			input.focus();
+		}
+		[addrIn, phoneIn].forEach(function (i) { i.addEventListener('input', function () { fieldError(i, ''); }); });
+
 		var cur = 0, started = false;
 		function show(i, focus) {
 			cur = i;
@@ -196,19 +222,8 @@
 		}
 		next.addEventListener('click', function () {
 			if (cur === 0) {
-				var a = addrIn;
-				if (!a.value.trim() || a.value.trim().length < 5) {
-					a.setCustomValidity('Please enter the property address.');
-					a.reportValidity();
-					a.setCustomValidity('');
-					return;
-				}
-				if (digits(phoneIn.value).length !== 10) {
-					phoneIn.setCustomValidity('Please enter a 10-digit phone number so we can send your offer.');
-					phoneIn.reportValidity();
-					phoneIn.setCustomValidity('');
-					return;
-				}
+				if (addrIn.value.trim().length < 5) return fieldError(addrIn, 'Please enter the property address.');
+				if (digits(phoneIn.value).length !== 10) return fieldError(phoneIn, 'Please enter a 10-digit phone number so we can send your offer.');
 				if (!started) { started = true; track('lead_form_start'); }
 				saved = true;
 				save(1, true);
@@ -226,27 +241,75 @@
 				if (e.key === 'Enter') { e.preventDefault(); if (inp === addrIn) phoneIn.focus(); else next.click(); }
 			});
 		});
-		// If Elementor reports a problem with any field, show every field so nothing is hidden.
-		new MutationObserver(function () {
-			if (form.querySelector('.elementor-error, .elementor-message-danger')) {
-				form.classList.remove('tph-steps');
-				form.querySelectorAll('.tph-off').forEach(function (x) { x.classList.remove('tph-off'); });
-				nav.classList.add('tph-off');
-				head.style.display = 'none';
-				if (btnText) btnText.textContent = 'Send Me My Offer';
-			}
-		}).observe(form, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+		// If Elementor reports a problem, go to the step with that field and show the message there.
+		// The observer is paused while the page changes, or its own changes would set it off again.
+		var watch = { subtree: true, attributes: true, attributeFilter: ['class'], childList: true };
+		var mo = new MutationObserver(function () {
+			var bad = form.querySelector('.elementor-field-group.elementor-error, .elementor-message-danger');
+			if (!bad) return;
+			mo.disconnect();
+			submitting = false;
+			form.removeAttribute('data-tph-sending');
+			if (btnText) btnText.textContent = 'Send Me My Offer';
+			var grp = form.querySelector('.elementor-field-group.elementor-error');
+			var at = 2;
+			steps.forEach(function (st, n) { if (grp && st.indexOf(grp) >= 0) at = n; });
+			if (grp === reason) at = 1;
+			show(at, false);
+			var text = (grp && grp.querySelector('.elementor-message, .elementor-help-inline')) || form.querySelector('.elementor-message-danger');
+			var shown = steps[at][steps[at].length - 1];
+			var m = form.querySelector('.tph-send-error') || el('p', 'tph-send-error');
+			m.setAttribute('role', 'alert');
+			m.innerHTML = '';
+			m.appendChild(document.createTextNode((text && text.textContent.trim()) || 'Something went wrong.'));
+			m.appendChild(document.createTextNode(' Or call/text '));
+			var call = el('a', '', '(816) 307-0725');
+			call.href = 'tel:+18163070725';
+			m.appendChild(call);
+			shown.parentNode.insertBefore(m, shown.nextSibling);
+			head.scrollIntoView({ block: 'start' });
+			setTimeout(function () { mo.observe(form, watch); }, 0);
+		});
+		mo.observe(form, watch);
 		form.addEventListener('submit', function () {
 			sync();
+			submitting = true;
+			clearTimeout(saveTimer);
+			var old = form.querySelector('.tph-send-error');
+			if (old) old.parentNode.removeChild(old);
 			track('lead_form_submit');
 			if (btnText) btnText.textContent = 'Sending…';
 		}, true);
+		// If Elementor never answers (lost signal), let them try again instead of waiting forever.
+		form.addEventListener('submit', function () {
+			setTimeout(function () {
+				if (submitting && !/thank-you/.test(location.pathname)) {
+					submitting = false;
+					if (btnText) btnText.textContent = 'Send Me My Offer';
+				}
+			}, 20000);
+		});
 		// Elementor sends the seller to the thank-you page; if that's ever slow, don't leave them guessing.
 		if (window.jQuery) window.jQuery(form).on('submit_success', function () {
 			if (btnText) btnText.textContent = 'Sent ✓';
 			setTimeout(function () { if (!/thank-you/.test(location.pathname)) location.href = '/thank-you/'; }, 2500);
 		});
 		show(0, false);
+	}
+
+	// Pressing Back from the thank-you page can restore the old, already-sent form; start fresh.
+	window.addEventListener('pageshow', function (e) {
+		if (e.persisted && document.querySelector('form[data-tph-steps]')) location.reload();
+	});
+
+	// The sticky "Get My Cash Offer" bar and buttons jump to the form on any page that has it,
+	// instead of opening the Sell page (which would lose what they've typed).
+	function pointToForm() {
+		var f = document.querySelector('form[name="Sell Your House Form"]');
+		if (!f) return;
+		var box = f.closest('.elementor-widget-form') || f;
+		if (!document.getElementById('get-offer')) box.id = 'get-offer';
+		document.querySelectorAll('.tph-callbar a[href$="/sell-your-house/"]').forEach(function (a) { a.setAttribute('href', '#get-offer'); });
 	}
 
 	// Backup sender: if Elementor's own form script didn't load (weak signal, blocked file), its
@@ -281,6 +344,7 @@
 
 	function init() {
 		document.querySelectorAll('form.elementor-form[name="Sell Your House Form"]').forEach(setup);
+		pointToForm();
 	}
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 	else init();
