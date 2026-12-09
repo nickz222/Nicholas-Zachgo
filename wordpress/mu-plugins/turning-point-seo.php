@@ -443,8 +443,25 @@ const TPH_FORM_FIELD_ATTRS = [
 	'id="form-field-field_9c7cf18"' => 'id="form-field-field_9c7cf18" autocomplete="email"',
 ];
 
+// Stat counters: "30+ Positive Testimonials" undersold the 39 Google reviews, and
+// "100% Satisfaction Guaranteed" is a guarantee the business doesn't offer in writing.
+function tph_fix_counters( $html ) {
+	$html = preg_replace(
+		'#<div class="elementor-counter-title">\s*Positive Testimonials\s*</div>(\s*<div class="elementor-counter-number-wrapper">\s*<span class="elementor-counter-number-prefix"></span>\s*)<span class="elementor-counter-number"[^>]*>30</span>\s*<span class="elementor-counter-number-suffix">\+</span>#',
+		'<div class="elementor-counter-title">Google Reviews</div>$1<span class="elementor-counter-number" data-duration="2000" data-to-value="' . TPH_GOOGLE_COUNT . '" data-from-value="' . TPH_GOOGLE_COUNT . '" data-delimiter=",">' . TPH_GOOGLE_COUNT . '</span><span class="elementor-counter-number-suffix"></span>',
+		$html
+	);
+	return preg_replace(
+		'#<div class="elementor-counter-title">\s*Satisfaction Guaranteed\s*</div>(\s*<div class="elementor-counter-number-wrapper">\s*)<span class="elementor-counter-number-prefix"></span>\s*<span class="elementor-counter-number"[^>]*>100</span>\s*<span class="elementor-counter-number-suffix">%</span>#',
+		'<div class="elementor-counter-title">Fees or Commissions</div>$1<span class="elementor-counter-number-prefix">$</span><span class="elementor-counter-number" data-duration="2000" data-to-value="0" data-from-value="0" data-delimiter=",">0</span><span class="elementor-counter-number-suffix"></span>',
+		$html
+	);
+}
+
 function tph_form_ux( $html ) {
 	$html = strtr( $html, TPH_FORM_FIELD_ATTRS );
+	$html = tph_fix_counters( $html );
+	$html = str_replace( '>Are you still doubting us?</h2>', '>Don&#8217;t Just Take Our Word for It</h2>', $html );
 	// A reassurance line right under each lead form's button.
 	$html = preg_replace(
 		'#(<form class="elementor-form"[^>]*name="Sell Your House Form".*?</form>)#s',
@@ -489,7 +506,11 @@ add_action(
 	function () {
 		?>
 <style id="tph-ux">
-html{scroll-behavior:smooth}#get-offer{scroll-margin-top:16px}
+html{scroll-behavior:smooth}
+/* Breadcrumb separator: its icon font (Material Design Icons) isn't loaded, so it showed nothing. */
+i.mdi-slash-forward{font-style:normal;margin:0 4px 0 10px}i.mdi-slash-forward:before{content:"/"}
+/* H1s are written in sentence-style title case; the theme's capitalize turned "in/and/the" into "In/And/The". */
+h1.elementor-heading-title{text-transform:none!important}#get-offer{scroll-margin-top:16px}
 /* Buttons: readable text and a bigger tap target. */
 .elementor-widget-button a.elementor-button-link,.elementor-form .elementor-button{font-size:16px!important;font-weight:700!important;padding:15px 28px!important;border-radius:6px!important;text-transform:none!important;letter-spacing:0!important}
 .elementor-location-header .elementor-widget-button a.elementor-button-link{font-size:15px!important;padding:12px 20px!important}
@@ -507,7 +528,7 @@ html{scroll-behavior:smooth}#get-offer{scroll-margin-top:16px}
 /* Google rating, reviews, comparison */
 .tph-stars{color:#fbbc04;letter-spacing:1px}
 .tph-rating{display:table;margin:0 auto 14px;padding:7px 14px;border-radius:999px;background:#fff;color:#1f2933!important;font-size:15px;text-decoration:none!important;box-shadow:0 1px 4px rgba(0,0,0,.15)}
-.tph-form-call{text-align:center;margin:8px 0 0;font-size:15px}.tph-form-call a{font-weight:700;text-decoration:underline}
+.tph-form-call{text-align:center;margin:8px 0 22px;font-size:15px}.tph-form-call a{font-weight:700;text-decoration:underline}
 .elementor-96 .tph-form-call{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}.elementor-96 .tph-form-call a{color:#fff!important}
 .tph-sec{padding:56px 20px;font-family:"Open Sans",sans-serif;color:#1f2933}
 .tph-sec h2,.tph-reviews-wrap h2{font:700 clamp(26px,3.6vw,34px)/1.25 Montserrat,sans-serif;text-align:center;margin:0 0 10px;color:#1f2933}
