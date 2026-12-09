@@ -1,9 +1,8 @@
 /*
  * Turning Point Homes: turns the lead form into 3 short steps (address and phone first, then
- * a few one-tap questions, then name and email). Tapping the step-1 button saves the address
- * and phone right away (with the call/text consent notice above it), and each later answer is
- * added, so a seller who leaves halfway still reaches you (see "Unfinished leads" in
- * turning-point-seo.php). It is the same Elementor form underneath:
+ * a few one-tap questions, then name and email). Tapping the step-1 button (under the call/text
+ * consent notice) sends the lead right away, and each later answer is added to that same lead
+ * (see "Unfinished leads" in turning-point-seo.php). It is the same Elementor form underneath:
  * the same fields go to the same place, so lead delivery is unchanged. Without JavaScript
  * the plain form still works.
  * It also sends call, text and form events to Google Analytics / Tag Manager when they're installed.
