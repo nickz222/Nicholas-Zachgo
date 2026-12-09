@@ -123,21 +123,116 @@ const TPH_SEO_PAGES = [
 		'crumb'  => 'We Buy Houses Blue Springs, MO',
 		'create' => 'We Buy Houses in Blue Springs, MO',
 	],
+	'we-buy-houses-shawnee-ks' => [
+		'title'  => 'We Buy Houses Shawnee KS | Cash Offer, Any Condition',
+		'desc'   => 'Sell your Shawnee, KS house for cash, as-is. Local Kansas City buyer: no repairs, no showings, no commissions, and you choose the closing date.',
+		'crumb'  => 'We Buy Houses Shawnee, KS',
+		'create' => 'We Buy Houses in Shawnee, KS',
+	],
+	'we-buy-houses-lenexa-ks' => [
+		'title'  => 'We Buy Houses Lenexa KS | Fast Cash Offer',
+		'desc'   => 'Need to sell your Lenexa house fast? Get a fair cash offer from a local buyer. Any condition, no repairs or commissions, and you pick the closing date.',
+		'crumb'  => 'We Buy Houses Lenexa, KS',
+		'create' => 'We Buy Houses in Lenexa, KS',
+	],
+	'we-buy-houses-raytown-mo' => [
+		'title'  => 'We Buy Houses Raytown MO | Sell As-Is for Cash',
+		'desc'   => 'Sell your Raytown house for cash in any condition to a local buyer from Independence. No repairs, no fees, and you set the closing date.',
+		'crumb'  => 'We Buy Houses Raytown, MO',
+		'create' => 'We Buy Houses in Raytown, MO',
+	],
+	'we-buy-houses-grandview-mo' => [
+		'title'  => 'We Buy Houses Grandview MO | Fast Cash Offer',
+		'desc'   => 'Sell your Grandview, MO house fast for cash, as-is. Rentals welcome, tenants in place. No repairs, no commissions, and you choose the closing date.',
+		'crumb'  => 'We Buy Houses Grandview, MO',
+		'create' => 'We Buy Houses in Grandview, MO',
+	],
+	'we-buy-houses-liberty-mo' => [
+		'title'  => 'We Buy Houses Liberty MO | Cash Offer, Any Condition',
+		'desc'   => 'Sell your Liberty, MO house for cash, as-is. Local buyer across Clay County: no repairs, no showings, no commissions, and close on your timeline.',
+		'crumb'  => 'We Buy Houses Liberty, MO',
+		'create' => 'We Buy Houses in Liberty, MO',
+	],
+	'we-buy-houses-gladstone-mo' => [
+		'title'  => 'We Buy Houses Gladstone MO | Fast Cash Offer',
+		'desc'   => 'Need to sell your Gladstone house fast? Fair cash offer from a local Northland buyer. Any condition, no repairs or commissions, close on your date.',
+		'crumb'  => 'We Buy Houses Gladstone, MO',
+		'create' => 'We Buy Houses in Gladstone, MO',
+	],
+	'sell-rental-property-kansas-city' => [
+		'title'  => 'Sell a Rental Property in Kansas City | Tenants OK',
+		'desc'   => 'Done being a landlord? Sell your Kansas City rental for cash, as-is, with tenants still in place. No repairs, no turnovers, no commissions.',
+		'crumb'  => 'Sell a Rental Property',
+		'create' => 'Sell a Rental Property in Kansas City, Even With Tenants',
+	],
+	'sell-house-during-divorce-kansas-city' => [
+		'title'  => 'Selling a House During Divorce in Kansas City',
+		'desc'   => 'Need to sell the house in a divorce? A private cash sale with one written offer and a closing date that fits your settlement. Kansas City MO & KS.',
+		'crumb'  => 'Selling During a Divorce',
+		'create' => 'Selling a House During a Divorce in Kansas City',
+	],
+	'sell-house-fast-relocation-kansas-city' => [
+		'title'  => 'Relocating? Sell Your Kansas City House Fast for Cash',
+		'desc'   => "Moving for work or family? Sell your Kansas City house for cash on your schedule. Close remotely, leave what you don't want, and skip repairs.",
+		'crumb'  => 'Relocating',
+		'create' => 'Relocating? Sell Your Kansas City House Fast',
+	],
+	'sell-vacant-house-kansas-city' => [
+		'title'  => 'Sell a Vacant House or Code Violation Home | Kansas City',
+		'desc'   => 'Sell a vacant Kansas City house for cash, as-is, even with code violations, open permits or city notices. No repairs, no cleanout, close fast.',
+		'crumb'  => 'Vacant Houses & Code Violations',
+		'create' => 'Sell a Vacant House or One With Code Violations in Kansas City',
+	],
+	'sell-house-behind-on-taxes-kansas-city' => [
+		'title'  => 'Behind on Property Taxes in Kansas City? Sell for Cash',
+		'desc'   => 'Behind on property taxes in Missouri or Kansas? A fast cash sale can pay off the back taxes at closing and protect your equity before a tax sale.',
+		'crumb'  => 'Behind on Property Taxes',
+		'create' => 'Behind on Property Taxes in Kansas City? Your Options',
+	],
+	'sell-damaged-house-kansas-city' => [
+		'title'  => 'Sell a Fire or Water Damaged House in Kansas City',
+		'desc'   => 'Fire, flood, burst pipes or foundation damage? Sell your Kansas City house for cash, as-is. No repairs, no cleanup, and you pick the closing date.',
+		'crumb'  => 'Sell a Damaged House',
+		'create' => 'Sell a Fire, Water or Foundation-Damaged House in Kansas City',
+	],
+	'how-we-calculate-our-offer' => [
+		'title'  => 'How We Calculate Our Cash Offer | Turning Point Homes',
+		'desc'   => 'See exactly how a Turning Point Homes cash offer is calculated, with a worked example: nearby sales, repairs, costs and profit. No lowball games.',
+		'crumb'  => 'How We Calculate Our Offer',
+		'create' => 'How We Calculate Your Cash Offer',
+	],
 ];
 
 // Footer links to the pages above, so Google finds them from every page.
 const TPH_FOOTER_LINKS = [
-	'we-buy-houses-kansas-city-mo'     => 'Kansas City, MO',
-	'we-buy-houses-kansas-city-ks'     => 'Kansas City, KS',
-	'we-buy-houses-overland-park-ks'   => 'Overland Park',
-	'we-buy-houses-olathe-ks'          => 'Olathe',
-	'we-buy-houses-independence-mo'    => 'Independence',
-	'we-buy-houses-lees-summit-mo'     => "Lee's Summit",
-	'we-buy-houses-blue-springs-mo'    => 'Blue Springs',
-	'sell-inherited-house-kansas-city' => 'Inherited Houses',
-	'sell-house-as-is-kansas-city'     => 'Sell As-Is',
-	'stop-foreclosure-kansas-city'     => 'Facing Foreclosure',
-	'areas-we-serve'                   => 'All Areas We Serve',
+	'we-buy-houses-kansas-city-mo'           => 'Kansas City, MO',
+	'we-buy-houses-kansas-city-ks'           => 'Kansas City, KS',
+	'we-buy-houses-overland-park-ks'         => 'Overland Park',
+	'we-buy-houses-olathe-ks'                => 'Olathe',
+	'we-buy-houses-shawnee-ks'               => 'Shawnee',
+	'we-buy-houses-lenexa-ks'                => 'Lenexa',
+	'we-buy-houses-independence-mo'          => 'Independence',
+	'we-buy-houses-lees-summit-mo'           => "Lee's Summit",
+	'we-buy-houses-blue-springs-mo'          => 'Blue Springs',
+	'we-buy-houses-raytown-mo'               => 'Raytown',
+	'we-buy-houses-grandview-mo'             => 'Grandview',
+	'we-buy-houses-liberty-mo'               => 'Liberty',
+	'we-buy-houses-gladstone-mo'             => 'Gladstone',
+	'areas-we-serve'                         => 'All Areas We Serve',
+];
+
+// Seller situations, linked under the city list in the footer.
+const TPH_SITUATION_LINKS = [
+	'sell-house-as-is-kansas-city'           => 'Sell As-Is',
+	'sell-inherited-house-kansas-city'       => 'Inherited Houses',
+	'stop-foreclosure-kansas-city'           => 'Facing Foreclosure',
+	'sell-house-behind-on-taxes-kansas-city' => 'Behind on Taxes',
+	'sell-rental-property-kansas-city'       => 'Rentals & Tenants',
+	'sell-house-during-divorce-kansas-city'  => 'Divorce',
+	'sell-house-fast-relocation-kansas-city' => 'Relocating',
+	'sell-vacant-house-kansas-city'          => 'Vacant & Code Violations',
+	'sell-damaged-house-kansas-city'         => 'Fire & Water Damage',
+	'how-we-calculate-our-offer'             => 'How We Calculate Our Offer',
 ];
 
 // Where the business buys, for the LocalBusiness schema printed by turning-point-leads.php
@@ -458,10 +553,42 @@ function tph_fix_counters( $html ) {
 	);
 }
 
+// One button label everywhere, clearer headings, and a phone-first top of the page.
+function tph_copy_polish( $html ) {
+	$html = preg_replace( '#(<span class="elementor-button-text">)\s*Get (?:A|a|Your) Cash Offer Now!?\s*(</span>)#', '$1Get My Cash Offer$2', $html );
+	$html = str_replace( 'Feel free to ask your question?', 'Still have a question? Call or text Nick: (816) 307-0725', $html );
+	$html = str_replace( 'clean my House?', 'clean my house?', $html );
+	// Sell page: a second "Sell Your House Fast for Cash" heading repeated the H1.
+	if ( 'sell-your-house' === tph_seo_slug() ) {
+		$html = preg_replace( '#(<h2 class="elementor-heading-title[^"]*">)\s*Sell Your House Fast for Cash\s*(</h2>)#', '$1Why Kansas City Sellers Choose Us$2', $html, 1 );
+	}
+	// Home hero on phones: one short line instead of a paragraph, so the form starts on the first screen.
+	if ( 'home' === tph_seo_slug() ) {
+		$html = preg_replace(
+			'#(<div class="elementor-element elementor-element-7a8c28f )#',
+			'<p class="tph-hero-line">Cash offer in 24 hours &middot; No repairs, fees or showings &middot; You pick the closing date</p>$1',
+			$html,
+			1
+		);
+	}
+	if ( 'sell-your-house' === tph_seo_slug() ) {
+		$html = preg_replace(
+			'#(<div class="elementor-element elementor-element-54ac15f )#',
+			'<p class="tph-hero-line">Answer a few quick questions below. We&#8217;ll call with a fair cash offer, usually within 24 hours. Free and no obligation.</p>$1',
+			$html,
+			1
+		);
+	}
+	// The logo competed with the hero photo for "load first".
+	$html = preg_replace( '#(<img\b[^>]*turning-point-homes-logo\.png[^>]*?)\s*fetchpriority="high"#', '$1', $html );
+	return $html;
+}
+
 function tph_form_ux( $html ) {
 	$html = strtr( $html, TPH_FORM_FIELD_ATTRS );
 	$html = tph_fix_counters( $html );
 	$html = str_replace( '>Are you still doubting us?</h2>', '>Don&#8217;t Just Take Our Word for It</h2>', $html );
+	$html = tph_copy_polish( $html );
 	// A reassurance line right under each lead form's button.
 	$html = preg_replace(
 		'#(<form class="elementor-form"[^>]*name="Sell Your House Form".*?</form>)#s',
@@ -494,7 +621,7 @@ function tph_form_ux( $html ) {
 		}
 	}
 	// On the home page the form is on the page: send the offer buttons there instead of loading another page.
-	if ( 'home' === tph_seo_slug() && false !== strpos( $html, 'id="get-offer"' ) ) {
+	if ( false !== strpos( $html, 'id="get-offer"' ) ) {
 		$html = preg_replace( '#(<a class="elementor-button[^"]*") href="/sell-your-house[^"]*"#', '$1 href="#get-offer"', $html );
 		$html = str_replace( '<a class="tph-callbar-offer" href="' . home_url( '/sell-your-house/' ) . '"', '<a class="tph-callbar-offer" href="#get-offer"', $html );
 	}
@@ -563,8 +690,44 @@ h1.elementor-heading-title{text-transform:none!important}#get-offer{scroll-margi
 .tph-chips a{display:inline-block;padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #c9e2f4;color:#1f6fb2!important;font-weight:600;font-size:15px;text-decoration:none!important}
 .tph-chips a:hover{border-color:#ff8c00;color:#ff8c00!important}
 .tph-chips a.tph-chip-all{background:#1f6fb2;border-color:#1f6fb2;color:#fff!important}
+/* Step-by-step form (tph-assets/tph-form.js). */
+.tph-steps .tph-off,.tph-steps .tph-hidden-field{display:none!important}
+.tph-step-head{margin:0 0 14px;text-align:left}
+.elementor-96 .tph-step-head,.elementor-96 .tph-q-label,.elementor-96 .tph-micro,.elementor-96 .tph-back{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.tph-step-bar{height:8px;border-radius:99px;background:rgba(127,140,155,.35);overflow:hidden}.tph-step-bar span{display:block;height:100%;background:#ff8c00;transition:width .3s}
+.tph-step-count{margin:10px 0 0;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.85}
+.tph-step-title{margin:2px 0 0;font:700 22px/1.25 Montserrat,sans-serif}
+.tph-q{margin:0 0 14px}.tph-q-label{margin:0 0 8px;font-weight:700;font-size:16px}
+.tph-opts{display:flex;flex-wrap:wrap;gap:8px}
+form .tph-opt{flex:1 1 auto;min-height:48px;margin:0!important;padding:10px 14px!important;border-radius:8px!important;border:2px solid #c9d3dc!important;background:#fff!important;color:#1f2933!important;font:600 15px/1.2 "Open Sans",sans-serif!important;text-transform:none!important;letter-spacing:0!important;box-shadow:none!important;cursor:pointer}
+form .tph-opt[aria-pressed=true]{border-color:#ff8c00!important;background:#fff3e6!important;color:#8a3d00!important;box-shadow:inset 0 0 0 1px #ff8c00!important}
+form .tph-opt[aria-pressed=true]:before{content:"\2713  "}
+form .tph-opt:hover{border-color:#ff8c00!important}
+.tph-notes{width:100%;font-size:16px;min-height:60px;padding:12px 14px;border-radius:6px;border:1px solid #c9d3dc;color:#1f2933;background:#fff}
+.tph-step-nav{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+form .tph-step-nav .tph-next{min-height:56px;width:100%;border:0;border-radius:6px;background:#d35f00;color:#fff;font:700 18px/1.2 "Open Sans",sans-serif;cursor:pointer}
+.tph-micro{margin:0;text-align:center;font-size:14px;opacity:.9}
+form .tph-back{background:none!important;border:0!important;box-shadow:none!important;color:inherit!important;font:400 15px/1.2 "Open Sans",sans-serif!important;text-transform:none!important;text-decoration:underline;cursor:pointer;padding:8px 0!important;align-self:center}
+form .tph-step-nav .tph-next{text-transform:none!important;letter-spacing:0!important;padding:0 20px!important}
+.elementor-field-type-submit .tph-back{display:block;margin:8px auto 0}
+/* Readable buttons: white on the old orange was too faint (2.3:1). */
+.elementor-widget-button .elementor-button,.elementor-form .elementor-button,.tph-btn,.tph-sec .tph-btn{background-color:#d35f00!important;background-image:none!important}
+.tph-btn-alt,.tph-sec .tph-btn-alt{background-color:#fff!important}
+a:focus-visible,button:focus-visible,.tph-opt:focus-visible{outline:3px solid #1f6fb2!important;outline-offset:2px}
+h1.elementor-headline,.tph-page h1{text-transform:none!important}
+.elementor-icon-list-items.elementor-inline-items:has(.mdi-slash-forward){flex-wrap:nowrap}
+.tph-hero-line{display:none}
 @media (max-width:767px){
-.elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?>{padding-bottom:40px!important}
+/* Phones: a shorter header and hero so the form starts on the first screen. */
+.elementor-element-67dba6dd,.elementor-element-4cbad29c{padding-top:0!important;padding-bottom:0!important}
+.elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?>{padding-top:28px!important;padding-bottom:28px!important;min-height:0!important}
+.elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?> .elementor-element-7a8c28f,.elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?> .elementor-element-494ef0fc,.elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?> .elementor-element-5d128e8e{display:none!important}
+.tph-hero-line{display:block;margin:10px 0 0;color:#fff;font-size:16px;font-weight:600;line-height:1.5;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.elementor-96 .elementor-element-54ac15f{display:none!important}
+.elementor-element-ca024dc .elementor-headline,.elementor-element-1cba8f22 .elementor-heading-title{font-size:30px!important;line-height:1.15!important}
+.tph-home-form-inner>p{font-size:15px!important;margin-bottom:14px!important}
+.tph-home-form{padding-top:28px!important}
+.tph-step-title{font-size:20px}
 .elementor-widget-button a.elementor-button-link{display:block;width:100%;text-align:center}
 .elementor-widget__width-initial:not(.elementor-absolute){max-width:100%!important}
 .elementor-location-header .elementor-widget-button a.elementor-button-link{display:inline-block;width:auto}
@@ -694,6 +857,12 @@ function tph_seo_page_html( $atts ) {
 		. '<a class="tph-btn" href="' . esc_attr( home_url( '/sell-your-house/' ) ) . '">Get My Cash Offer</a> '
 		. '<a class="tph-btn tph-btn-alt" href="tel:+18163070725">Call or Text (816) 307-0725</a></div>';
 	$reviews = tph_reviews_section( 3 );
+	$form    = $GLOBALS['tph_home_form'] ?? '';
+	if ( '' !== $form && false !== ( $at = strpos( $html, '{{CTA}}' ) ) ) {
+		// The form box runs full width, between two halves of the text column.
+		$html = substr( $html, 0, $at ) . '</div>' . $form . '<div class="tph-page">' . substr( $html, $at + 7 );
+		$cta  = str_replace( 'href="' . esc_attr( home_url( '/sell-your-house/' ) ) . '"', 'href="#get-offer"', $cta );
+	}
 	$html = str_replace( [ '{{CTA}}', '{{REVIEWS}}' ], [ $cta, $reviews ], $html );
 	return tph_seo_page_css() . '<div class="tph-page">' . $html . '</div>';
 }
@@ -728,7 +897,12 @@ add_action(
 		foreach ( TPH_FOOTER_LINKS as $slug => $label ) {
 			$links[] = '<a href="' . esc_attr( home_url( '/' . $slug . '/' ) ) . '">' . esc_html( $label ) . '</a>';
 		}
-		echo '<nav class="tph-areas" aria-label="Areas we serve"><strong>We buy houses:</strong> ' . implode( ' &middot; ', $links ) . '</nav>';
+		$sit = [];
+		foreach ( TPH_SITUATION_LINKS as $slug => $label ) {
+			$sit[] = '<a href="' . esc_attr( home_url( '/' . $slug . '/' ) ) . '">' . esc_html( $label ) . '</a>';
+		}
+		echo '<nav class="tph-areas" aria-label="Areas we serve"><strong>We buy houses:</strong> ' . implode( ' &middot; ', $links )
+			. '<br><strong>Any situation:</strong> ' . implode( ' &middot; ', $sit ) . '</nav>';
 	},
 	5
 );
@@ -766,11 +940,14 @@ function tph_seo_speed_head() {
 add_action(
 	'wp_footer',
 	function () {
-		echo '<div class="tph-callbar"><a href="tel:+18163070725">Call or Text</a>'
-			. '<a class="tph-callbar-offer" href="' . esc_attr( home_url( '/sell-your-house/' ) ) . '">Get Cash Offer</a></div>'
+		if ( 'thank-you' === tph_seo_slug() ) {
+			return; // They just sent the form.
+		}
+		echo '<div class="tph-callbar"><a href="tel:+18163070725">Call</a><a class="tph-callbar-text" href="sms:+18163070725">Text</a>'
+			. '<a class="tph-callbar-offer" href="' . esc_attr( home_url( '/sell-your-house/' ) ) . '">Get My Cash Offer</a></div>'
 			. '<style>.tph-callbar{display:none}@media (max-width:767px){.tph-callbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:9999;box-shadow:0 -2px 8px rgba(0,0,0,.15)}'
 			. '.tph-callbar a{flex:1;text-align:center;padding:14px 8px;font:700 17px/1.2 "Open Sans",sans-serif;color:#fff!important;background:#1f6fb2;text-decoration:none}'
-			. '.tph-callbar a.tph-callbar-offer{background:#ff8c00}body{padding-bottom:52px}.elementor-widget-elementskit-back-to-top{bottom:60px!important}}</style>';
+			. '.tph-callbar a.tph-callbar-text{background:#155a91;border-left:1px solid rgba(255,255,255,.25)}.tph-callbar a.tph-callbar-offer{flex:1.6;background:#d35f00}body{padding-bottom:52px}.elementor-widget-elementskit-back-to-top{bottom:60px!important}}</style>';
 	},
 	6
 );
@@ -786,7 +963,7 @@ const TPH_HOME_HERO_ID   = '3ce52ad5';
 add_action(
 	'template_redirect',
 	function () {
-		if ( is_front_page() && ! is_admin() && ! isset( $_GET['elementor-preview'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( tph_page_gets_form() && ! is_admin() && ! isset( $_GET['elementor-preview'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$GLOBALS['tph_home_form'] = tph_home_form_html();
 		}
 	},
@@ -796,7 +973,7 @@ add_action(
 add_action(
 	'wp_enqueue_scripts',
 	function () {
-		if ( ! is_front_page() || ! class_exists( '\Elementor\Core\Files\CSS\Post' ) ) {
+		if ( ! tph_page_gets_form() || ! class_exists( '\Elementor\Core\Files\CSS\Post' ) ) {
 			return;
 		}
 		\Elementor\Core\Files\CSS\Post::create( TPH_FORM_POST_ID )->enqueue(); // The form's colors and sizes.
@@ -804,6 +981,16 @@ add_action(
 	},
 	20
 );
+
+// The home page and the city / situation pages this plugin creates get the lead form
+// (the pages built to rank in Google had only buttons to another page).
+function tph_page_gets_form() {
+	if ( is_front_page() ) {
+		return true;
+	}
+	$page = tph_seo_page();
+	return $page && ! empty( $page['create'] ) && 'areas-we-serve' !== tph_seo_slug();
+}
 
 function tph_find_element( array $elements, $id ) {
 	foreach ( $elements as $el ) {
@@ -880,6 +1067,39 @@ function tph_insert_home_form( $html ) {
 	$next = strpos( $html, '<section class="elementor-section elementor-top-section', $hero );
 	return false === $next ? $html : substr( $html, 0, $next ) . $form . substr( $html, $next );
 }
+
+/* 8b. Step-by-step lead form, tracking ----------------------------------------- */
+
+// Paste the IDs here once the accounts exist; nothing loads while they are empty.
+const TPH_GA4_ID     = '';  // Google Analytics 4, like 'G-XXXXXXXXXX'.
+const TPH_CLARITY_ID = '';  // Microsoft Clarity project ID (free heatmaps and session recordings).
+const TPH_GSC_TOKEN  = '';  // Google Search Console HTML-tag verification code (the content="..." value).
+
+add_action(
+	'wp_enqueue_scripts',
+	function () {
+		$file = __DIR__ . '/tph-assets/tph-form.js';
+		wp_enqueue_script( 'tph-form', WPMU_PLUGIN_URL . '/tph-assets/tph-form.js', [ 'jquery' ], (string) @filemtime( $file ), true );
+	},
+	30
+);
+
+add_action(
+	'wp_head',
+	function () {
+		if ( TPH_GSC_TOKEN ) {
+			echo '<meta name="google-site-verification" content="' . esc_attr( TPH_GSC_TOKEN ) . '">' . "\n";
+		}
+		if ( TPH_GA4_ID ) {
+			echo '<script async src="https://www.googletagmanager.com/gtag/js?id=' . esc_attr( TPH_GA4_ID ) . '"></script>'
+				. "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','" . esc_js( TPH_GA4_ID ) . "');</script>\n";
+		}
+		if ( TPH_CLARITY_ID ) {
+			echo '<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","' . esc_js( TPH_CLARITY_ID ) . '");</script>' . "\n";
+		}
+	},
+	2
+);
 
 /* 9. Housekeeping on the server ---------------------------------------------- */
 
