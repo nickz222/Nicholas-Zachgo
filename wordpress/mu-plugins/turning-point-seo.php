@@ -387,6 +387,7 @@ function tph_seo_fix_html( $html ) {
 	$html = tph_no_entrance_effects( $html );
 	$html = tph_footer_headings( $html );
 	$html = tph_lazy_images( $html );
+	$html = tph_form_ux( $html );
 	if ( 'home' === tph_seo_slug() ) {
 		$html = tph_home_areas_block( $html );
 	}
@@ -419,6 +420,74 @@ function tph_lazy_images( $html ) {
 	);
 	return substr( $html, 0, $body ) . $rest;
 }
+
+// Make the lead form quicker to fill in and the calls to action easier to hit.
+const TPH_FORM_FIELD_ATTRS = [
+	'id="form-field-field_69feae3"' => 'id="form-field-field_69feae3" autocomplete="name"',
+	'id="form-field-name"'          => 'id="form-field-name" autocomplete="street-address"',
+	'placeholder=" Property Address"' => 'placeholder="Property Address"',
+	// The phone field is a text field: phones showed the letter keyboard and autofill skipped it.
+	'type="text" name="form_fields[email]" id="form-field-email"' => 'type="tel" inputmode="tel" name="form_fields[email]" id="form-field-email" autocomplete="tel"',
+	'id="form-field-field_9c7cf18"' => 'id="form-field-field_9c7cf18" autocomplete="email"',
+];
+
+function tph_form_ux( $html ) {
+	$html = strtr( $html, TPH_FORM_FIELD_ATTRS );
+	// A reassurance line right under each lead form's button.
+	$html = preg_replace(
+		'#(<form class="elementor-form"[^>]*name="Sell Your House Form".*?</form>)#s',
+		'$1<p class="tph-form-trust"><span>&#10003; Free, no-obligation offer</span><span>&#10003; No repairs or fees</span><span>&#10003; Your info stays private</span></p>',
+		$html
+	);
+	// On the home page the form is on the page: send the offer buttons there instead of loading another page.
+	if ( 'home' === tph_seo_slug() && false !== strpos( $html, 'id="get-offer"' ) ) {
+		$html = preg_replace( '#(<a class="elementor-button[^"]*") href="/sell-your-house[^"]*"#', '$1 href="#get-offer"', $html );
+		$html = str_replace( '<a class="tph-callbar-offer" href="' . home_url( '/sell-your-house/' ) . '"', '<a class="tph-callbar-offer" href="#get-offer"', $html );
+	}
+	return $html;
+}
+
+add_action(
+	'wp_head',
+	function () {
+		?>
+<style id="tph-ux">
+html{scroll-behavior:smooth}#get-offer{scroll-margin-top:16px}
+/* Buttons: readable text and a bigger tap target. */
+.elementor-widget-button a.elementor-button-link,.elementor-form .elementor-button{font-size:16px!important;font-weight:700!important;padding:15px 28px!important;border-radius:6px!important;text-transform:none!important;letter-spacing:0!important}
+.elementor-location-header .elementor-widget-button a.elementor-button-link{font-size:15px!important;padding:12px 20px!important}
+/* Lead form */
+.elementor-form .elementor-field-group>label.elementor-field-label{font-size:15px!important;text-transform:none!important;margin-bottom:6px}
+.elementor-form input.elementor-field:not([type=checkbox]),.elementor-form textarea.elementor-field{font-size:16px!important;min-height:50px;padding:12px 14px!important;border-radius:6px!important;border:1px solid #c9d3dc!important}
+.elementor-form textarea.elementor-field{min-height:96px}
+.elementor-form input.elementor-field:focus,.elementor-form textarea.elementor-field:focus{outline:3px solid rgba(255,140,0,.45);border-color:#ff8c00!important}
+.elementor-form .elementor-field-type-acceptance label,.elementor-form .elementor-field-type-acceptance a{font-size:12.5px!important;line-height:1.45!important;font-weight:400!important;text-transform:none!important;letter-spacing:0!important}
+.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup{display:flex;align-items:flex-start}
+.elementor-form .elementor-acceptance-field{width:20px;height:20px;margin:1px 8px 0 0!important;flex:0 0 20px;accent-color:#ff8c00}
+.elementor-form .elementor-field-type-submit .elementor-button{min-height:56px;font-size:18px!important;width:100%;max-width:100%;box-sizing:border-box}
+.tph-form-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:12px 0 0;font-size:14px;line-height:1.4;color:inherit;opacity:.9}
+.elementor-96 .tph-form-trust{color:#fff;opacity:1;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+/* Old back-to-top widget: an empty orange square over the footer text. */
+.elementor-widget-elementskit-back-to-top{display:none!important}
+/* "We buy houses" links under the footer, in the footer's colors. */
+.tph-areas{text-align:center;padding:16px 16px 18px;font-size:14px;line-height:1.8;background:#050d13;color:#9fb3c2;border-top:1px solid rgba(255,255,255,.08)}
+.tph-areas strong{color:#fff}.tph-areas a{color:#cfe3f1!important;text-decoration:none}.tph-areas a:hover{color:#ff8c00!important}
+/* Home page city links as buttons. */
+.tph-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px 0 0}
+.tph-chips a{display:inline-block;padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #c9e2f4;color:#1f6fb2!important;font-weight:600;font-size:15px;text-decoration:none!important}
+.tph-chips a:hover{border-color:#ff8c00;color:#ff8c00!important}
+.tph-chips a.tph-chip-all{background:#1f6fb2;border-color:#1f6fb2;color:#fff!important}
+@media (max-width:767px){
+.elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?>{padding-bottom:40px!important}
+.elementor-widget-button a.elementor-button-link{display:block;width:100%;text-align:center}
+.elementor-widget__width-initial:not(.elementor-absolute){max-width:100%!important}
+.elementor-location-header .elementor-widget-button a.elementor-button-link{display:inline-block;width:auto}
+}
+</style>
+		<?php
+	},
+	20
+);
 
 // Replace areaServed in the business schema with the whole metro (TPH_AREA_SERVED).
 function tph_seo_area_served( $m ) {
@@ -513,8 +582,7 @@ add_action(
 		foreach ( TPH_FOOTER_LINKS as $slug => $label ) {
 			$links[] = '<a href="' . esc_attr( home_url( '/' . $slug . '/' ) ) . '">' . esc_html( $label ) . '</a>';
 		}
-		echo '<nav class="tph-areas" aria-label="Areas we serve" style="text-align:center;padding:14px 16px;font-size:15px;background:#f5f7fa;color:#3e4c59">'
-			. '<strong>We buy houses:</strong> ' . implode( ' &middot; ', $links ) . '</nav>';
+		echo '<nav class="tph-areas" aria-label="Areas we serve"><strong>We buy houses:</strong> ' . implode( ' &middot; ', $links ) . '</nav>';
 	},
 	5
 );
@@ -831,7 +899,7 @@ function tph_home_areas_block( $html ) {
 	$block = '<section class="tph-home-areas" style="background:#f5f7fa;padding:48px 20px;text-align:center"><div style="max-width:860px;margin:0 auto">'
 		. '<h2 style="font:700 clamp(24px,3.5vw,32px)/1.25 Montserrat,sans-serif;margin:0 0 12px;color:#1f2933">We Buy Houses Across the Kansas City Metro</h2>'
 		. '<p style="font-size:18px;line-height:1.6;color:#3e4c59;margin:0 0 12px">Missouri or Kansas, any condition, any situation. Turning Point Homes has bought ' . TPH_HOUSES_BOUGHT . '+ houses for cash across greater Kansas City since 2019, from Jackson, Clay, Platte and Cass counties to Wyandotte and Johnson counties.</p>'
-		. '<p style="font-size:17px;line-height:1.9;margin:0">' . implode( ' &middot; ', $links ) . ' &middot; <a href="' . esc_attr( home_url( '/areas-we-serve/' ) ) . '">See every area we serve</a></p>'
+		. '<p class="tph-chips">' . implode( '', $links ) . '<a class="tph-chip-all" href="' . esc_attr( home_url( '/areas-we-serve/' ) ) . '">See every area we serve &rarr;</a></p>'
 		. '</div></section>';
 	return substr( $html, 0, $at ) . $block . substr( $html, $at );
 }
