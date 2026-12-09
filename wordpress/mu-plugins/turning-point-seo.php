@@ -1273,21 +1273,57 @@ function tph_home_areas_block( $html ) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Unfinished leads: the form asks for the address and phone first.   */
+/* Step-by-step leads: every "Next" sends what the seller entered.    */
 /* ------------------------------------------------------------------ */
-// When the seller taps "Get My Cash Offer" on step 1, the browser sends the address and phone
-// here (tph-assets/tph-form.js) and the lead goes out at once: REsimpli, the Seller Leads sheet
-// and your inbox. Their later answers are added to the same saved lead as they go:
-// - If they finish the form, the normal submission carries everything. REsimpli already has the
-//   lead (it refuses a second lead for the same address), and the sheet and email get the details.
-// - If they stop after step 1 or 2, whatever they added is emailed and added to the sheet as an
-//   update TPH_PARTIAL_WAIT seconds after their last answer.
+// The form (tph-assets/tph-form.js) asks for the address and phone first. Every tap on a
+// "Next" button sends what the seller has entered so far, so a seller who leaves halfway is
+// still a lead you can call:
+// - Step 1 (address + phone): the lead goes to REsimpli and the Seller Leads sheet (which emails you).
+// - Step 2 (condition, timeline, situation): a sheet row with the answers, and a note on the
+//   REsimpli lead (needs the Open API key, Settings > Turning Point Leads).
+// - Finished form: the thank-you page right away, then a sheet row with everything and a note
+//   on the same REsimpli lead (no second lead).
+// - Notes typed after their last "Next", then left: sent TPH_PARTIAL_WAIT seconds later.
+// The seller never waits for REsimpli or the sheet: the reply goes back first and the sending
+// happens right after (tph_after_response), so a slow REsimpli can't break the form.
 const TPH_PARTIAL_WAIT  = 300;
 const TPH_PARTIAL_INDEX = 'tph_partial_index';
 
 function tph_phone_digits( $phone ) {
 	$d = preg_replace( '/\D/', '', (string) $phone );
 	return ( 11 === strlen( $d ) && '1' === $d[0] ) ? substr( $d, 1 ) : $d;
+}
+
+/** Runs $fn after the visitor has their answer (the connection is closed first). */
+function tph_after_response( callable $fn ) {
+	static $queued = false;
+	$GLOBALS['tph_later'][] = $fn;
+	if ( $queued ) {
+		return;
+	}
+	$queued = true;
+	register_shutdown_function(
+		function () {
+			ignore_user_abort( true );
+			if ( function_exists( 'litespeed_finish_request' ) ) {
+				litespeed_finish_request();
+			} elseif ( function_exists( 'fastcgi_finish_request' ) ) {
+				fastcgi_finish_request();
+			}
+			@set_time_limit( 120 ); // phpcs:ignore
+			foreach ( (array) $GLOBALS['tph_later'] as $job ) {
+				try {
+					$job();
+				} catch ( \Throwable $e ) {
+					error_log( 'Turning Point leads: ' . $e->getMessage() );
+				}
+			}
+		}
+	);
+}
+
+function tph_local_time( $ts = null ) {
+	return ( new DateTime( '@' . ( $ts ?: time() ) ) )->setTimezone( new DateTimeZone( 'America/Chicago' ) )->format( 'M j, Y g:i a T' );
 }
 
 add_action(
@@ -1331,13 +1367,14 @@ function tph_partial_save( WP_REST_Request $req ) {
 	$ip   = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '';
 	$rate = 'tph_prl_' . md5( $ip );
 	$hits = (int) get_transient( $rate );
-	if ( $hits > 40 ) {
+	if ( $hits > 60 ) {
 		return new WP_REST_Response( [ 'ok' => false ], 429 );
 	}
 	set_transient( $rate, $hits + 1, HOUR_IN_SECONDS );
 
 	$key = 'tph_partial_' . $token;
 	$p   = get_option( $key, [] );
+	$p   = is_array( $p ) ? $p : [];
 	if ( ! empty( $p['done'] ) ) {
 		return new WP_REST_Response( [ 'ok' => true ] );
 	}
@@ -1346,28 +1383,33 @@ function tph_partial_save( WP_REST_Request $req ) {
 		update_option( $key, $p, false );
 		return new WP_REST_Response( [ 'ok' => true, 'cancelled' => true ] );
 	}
-	$p = array_merge( is_array( $p ) ? $p : [], $p_in );
+	$p = array_merge( $p, $p_in );
 	if ( 10 !== strlen( tph_phone_digits( $p['phone'] ?? '' ) ) || mb_strlen( $p['address'] ?? '' ) < 5 ) {
 		return $no;
 	}
 	if ( empty( $p['consent'] ) ) {
 		// Consent record: the step-1 button sits right under the call/text disclosure.
 		$p['consent'] = 'Tapped "Get My Cash Offer" under the call/text consent notice on '
-			. wp_date( 'M j, Y g:i a T' ) . ' from IP ' . $ip;
+			. tph_local_time() . ' from IP ' . $ip;
 	}
-	$p['step'] = max( (int) ( $p['step'] ?? 1 ), min( 3, (int) $req->get_param( 'step' ) ) );
+	$p['step'] = max( (int) ( $p['step'] ?? 1 ), min( 3, max( 1, (int) $req->get_param( 'step' ) ) ) );
 	$p['last'] = time();
-	$first     = empty( $p['sent'] );
-	if ( $first ) {
-		$p['sent'] = time(); // Saved first, so a second request can't send it twice.
-		$p['base'] = $p;     // What the first lead held, to tell later what's new.
+
+	// A "Next" tap sends: the first one creates the lead, later ones send what's new.
+	$send    = '';
+	$changes = [];
+	if ( empty( $p['sent'] ) ) {
+		$send      = 'new';
+		$p['sent'] = time(); // Saved before sending, so a second request can't send it twice.
+		$p['base'] = tph_partial_snapshot( $p );
+	} elseif ( $req->get_param( 'advance' ) ) {
+		$changes = tph_partial_changes( $p );
+		if ( $changes ) {
+			$send      = 'step';
+			$p['base'] = tph_partial_snapshot( $p );
+		}
 	}
 	update_option( $key, $p, false );
-	if ( $first ) {
-		tph_partial_send( $p, 'new' );
-		$p['leadId'] = tph_partial_lead_id( $p );
-		update_option( $key, $p, false );
-	}
 
 	$index           = get_option( TPH_PARTIAL_INDEX, [] );
 	$index[ $token ] = time();
@@ -1375,73 +1417,22 @@ function tph_partial_save( WP_REST_Request $req ) {
 	if ( ! wp_next_scheduled( 'tph_partial_flush' ) ) {
 		wp_schedule_single_event( time() + TPH_PARTIAL_WAIT + 10, 'tph_partial_flush' );
 	}
+	if ( $send ) {
+		tph_after_response(
+			function () use ( $key, $p, $send, $changes ) {
+				tph_partial_send( $key, $p, $send, $changes );
+			}
+		);
+	}
 	return new WP_REST_Response( [ 'ok' => true, 'step' => $p['step'] ] );
 }
 
-// A finished form: drop the saved copies with the same phone so the seller isn't sent twice.
-add_action(
-	'elementor_pro/forms/new_record',
-	function ( $record ) {
-		$fields = (array) $record->get( 'fields' );
-		$phone  = tph_phone_digits( $fields['email']['value'] ?? '' );
-		if ( 10 !== strlen( $phone ) ) {
-			return;
-		}
-		foreach ( array_keys( get_option( TPH_PARTIAL_INDEX, [] ) ) as $token ) {
-			$p = get_option( 'tph_partial_' . $token, [] );
-			if ( $p && tph_phone_digits( $p['phone'] ?? '' ) === $phone ) {
-				if ( empty( $p['done'] ) && ! empty( $p['leadId'] ) ) {
-					// Put the finished form's details on the lead step 1 created.
-					$lines = [ 'Website form finished (all 3 steps).' ];
-					foreach ( [ 'field_69feae3' => 'Name', 'field_9c7cf18' => 'Email', 'field_b62ee84' => 'Answers' ] as $id => $label ) {
-						$v = trim( (string) ( $fields[ $id ]['value'] ?? '' ) );
-						if ( '' !== $v && 'Not specified' !== $v ) {
-							$lines[] = $label . ': ' . $v;
-						}
-					}
-					$p['timeline'] = preg_match( '/Timeline: ([^|]+)/', (string) ( $fields['field_b62ee84']['value'] ?? '' ), $m ) ? trim( $m[1] ) : ( $p['timeline'] ?? '' );
-					tph_resimpli_update( $p, $lines );
-				}
-				$p['done'] = 1;
-				update_option( 'tph_partial_' . $token, $p, false );
-			}
-		}
-	},
-	5
-);
-
-add_action( 'tph_partial_flush', 'tph_partial_flush' );
-
-function tph_partial_flush() {
-	$index   = get_option( TPH_PARTIAL_INDEX, [] );
-	$pending = false;
-	foreach ( array_keys( $index ) as $token ) {
-		$key = 'tph_partial_' . $token;
-		$p   = get_option( $key, [] );
-		if ( ! $p || ! empty( $p['done'] ) ) {
-			delete_option( $key );
-			unset( $index[ $token ] );
-			continue;
-		}
-		if ( time() - (int) $p['last'] < TPH_PARTIAL_WAIT ) {
-			$pending = true;
-			continue;
-		}
-		delete_option( $key ); // Before sending, so an overlapping run can't send it twice.
-		$changes = tph_partial_changes( $p );
-		if ( $changes ) {
-			$p['inResimpli'] = tph_resimpli_update( $p, array_merge( [ 'Website form update (they stopped after step ' . (int) $p['step'] . ' of 3).' ], $changes ) );
-			tph_partial_send( $p, 'update' );
-		}
-		unset( $index[ $token ] );
-	}
-	update_option( TPH_PARTIAL_INDEX, $index, false );
-	if ( $pending && ! wp_next_scheduled( 'tph_partial_flush' ) ) {
-		wp_schedule_single_event( time() + 60, 'tph_partial_flush' );
-	}
+/** The answers as they stood when last sent, to tell what's new. */
+function tph_partial_snapshot( array $p ) {
+	return array_intersect_key( $p, array_flip( [ 'name', 'email', 'condition', 'timeline', 'situation', 'notes' ] ) );
 }
 
-/** The answers added after the first lead went out, as "Label: value" lines. */
+/** The answers added since they were last sent, as "Label: value" lines. */
 function tph_partial_changes( array $p ) {
 	$out = [];
 	foreach ( [ 'name' => 'Name', 'email' => 'Email', 'condition' => 'Condition', 'timeline' => 'Timeline', 'situation' => 'Situation', 'notes' => 'Notes' ] as $k => $label ) {
@@ -1452,22 +1443,148 @@ function tph_partial_changes( array $p ) {
 	return $out;
 }
 
+/** The REsimpli lead id the first send stored, waiting briefly if that send is still running. */
+function tph_partial_wait_lead_id( $key ) {
+	// Kept in its own option so the seller's next save can't overwrite it.
+	for ( $i = 0; $i < 12; $i++ ) {
+		wp_cache_delete( $key . '_lead', 'options' );
+		$id = get_option( $key . '_lead', null );
+		if ( null !== $id ) {
+			return (string) $id;
+		}
+		sleep( 1 );
+	}
+	return '';
+}
+
+// A finished form that started as a step-by-step lead: answer at once with the thank-you page,
+// then add everything to the same lead (the leads plugin would otherwise send a second lead and
+// make the seller wait for REsimpli). Forms with no step-by-step lead are left to the leads plugin.
+add_action(
+	'elementor_pro/forms/new_record',
+	function ( $record, $ajax_handler ) {
+		if ( empty( $ajax_handler->is_success ) ) {
+			return;
+		}
+		$fields = (array) $record->get( 'fields' );
+		$phone  = tph_phone_digits( $fields['email']['value'] ?? '' );
+		if ( 10 !== strlen( $phone ) ) {
+			return;
+		}
+		$match = '';
+		$index = get_option( TPH_PARTIAL_INDEX, [] );
+		arsort( $index ); // Newest first.
+		foreach ( array_keys( $index ) as $token ) {
+			$p = get_option( 'tph_partial_' . $token, [] );
+			if ( $p && empty( $p['done'] ) && tph_phone_digits( $p['phone'] ?? '' ) === $phone ) {
+				if ( '' === $match ) {
+					$match = 'tph_partial_' . $token;
+				}
+				$p['done'] = 1;
+				update_option( 'tph_partial_' . $token, $p, false );
+			}
+		}
+		if ( '' === $match || ! function_exists( 'tph_map_fields' ) ) {
+			return;
+		}
+		remove_action( 'elementor_pro/forms/new_record', 'tph_handle_form', 10 );
+		$ajax_handler->add_response_data( 'redirect_url', home_url( '/thank-you/' ) );
+		$referer = isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : home_url( '/' );
+		tph_after_response(
+			function () use ( $fields, $match, $referer ) {
+				$map  = defined( 'TPH_FIELD_MAP' ) ? TPH_FIELD_MAP : [];
+				$lead = tph_map_fields( $fields, $map );
+				$lead['sourcePage'] = $referer;
+				$answers            = $lead['reason'];
+				$lead['reason']     = 'FINISHED FORM (all 3 steps) - same seller as the step 1 lead. ' . $answers;
+				$p                  = get_option( $match, [] );
+				$p['leadId']        = tph_partial_wait_lead_id( $match );
+				if ( '' !== $p['leadId'] ) {
+					$lines = [ 'Website form finished (all 3 steps).' ];
+					foreach ( [ 'firstName' => 'First name', 'lastName' => 'Last name', 'email' => 'Email' ] as $k => $label ) {
+						if ( '' !== $lead[ $k ] ) {
+							$lines[] = $label . ': ' . $lead[ $k ];
+						}
+					}
+					if ( '' !== $answers && 'Not specified' !== $answers ) {
+						$lines[] = 'Answers: ' . $answers;
+					}
+					$p['timeline'] = preg_match( '/Timeline: ([^|]+)/', $answers, $m ) ? trim( $m[1] ) : ( $p['timeline'] ?? '' );
+					$lead['sentToResimpli'] = tph_resimpli_update( $p, $lines )
+						? 'Yes - details added as a note on the step 1 lead'
+						: 'Step 1 lead is in REsimpli - add these details there (Open API key missing or refused)';
+				} elseif ( function_exists( 'tph_send_to_resimpli' ) ) {
+					$lead['sentToResimpli'] = tph_send_to_resimpli( $lead );
+				}
+				if ( function_exists( 'tph_send_to_sheet' ) ) {
+					tph_send_to_sheet( $lead );
+				}
+				delete_option( $match );
+				delete_option( $match . '_lead' );
+			}
+		);
+	},
+	5,
+	2
+);
+
+add_action( 'tph_partial_flush', 'tph_partial_flush' );
+
+// Notes typed after the last "Next" tap and then left: sent once the seller has been idle.
+function tph_partial_flush() {
+	$index   = get_option( TPH_PARTIAL_INDEX, [] );
+	$pending = false;
+	foreach ( array_keys( $index ) as $token ) {
+		$key = 'tph_partial_' . $token;
+		$p   = get_option( $key, [] );
+		if ( ! $p || ! empty( $p['done'] ) ) {
+			if ( ! $p || time() - (int) ( $p['last'] ?? 0 ) > HOUR_IN_SECONDS ) {
+				delete_option( $key );
+				delete_option( $key . '_lead' );
+				unset( $index[ $token ] );
+			}
+			continue;
+		}
+		if ( time() - (int) $p['last'] < TPH_PARTIAL_WAIT ) {
+			$pending = true;
+			continue;
+		}
+		delete_option( $key ); // Before sending, so an overlapping run can't send it twice.
+		unset( $index[ $token ] );
+		$changes = tph_partial_changes( $p );
+		if ( $changes ) {
+			tph_partial_send( $key, $p, 'left', $changes );
+		}
+		delete_option( $key . '_lead' );
+	}
+	update_option( TPH_PARTIAL_INDEX, $index, false );
+	if ( $pending && ! wp_next_scheduled( 'tph_partial_flush' ) ) {
+		wp_schedule_single_event( time() + 60, 'tph_partial_flush' );
+	}
+}
+
 /** Same shape as a finished form's lead, so REsimpli and the sheet get it the same way. */
-function tph_partial_lead( array $p, $kind = 'new' ) {
+function tph_partial_lead( array $p, $kind, array $changes = [] ) {
 	$name  = preg_split( '/\s+/', trim( $p['name'] ?? '' ), 2 );
 	$times = [ 'As soon as possible' => 'ASAP', 'Just exploring' => 'Not Sure', '1 to 3 months' => 'Sometime in next few months' ];
 	$tl    = $p['timeline'] ?? '';
-	$note  = [ 'update' === $kind
-		? 'UPDATE to the website lead sent ' . wp_date( 'M j g:i a', (int) $p['sent'] ) . ' - they stopped after step ' . (int) $p['step'] . ' of 3.'
-		: 'NEW WEBSITE LEAD - step 1 of 3 (address + phone). Call them now; more details may follow.' ];
-	foreach ( [ 'situation' => 'Situation', 'notes' => 'Notes', 'consent' => 'Consent' ] as $k => $label ) {
-		if ( ! empty( $p[ $k ] ) ) {
-			$note[] = $label . ': ' . $p[ $k ];
+	$heads = [
+		'new'  => 'STEP 1 of 3 - address + phone. Call them now; more details may follow.',
+		'step' => 'STEP ' . max( 2, (int) $p['step'] - 1 ) . ' of 3 - same seller as the step 1 lead. Added: ' . implode( '; ', $changes ),
+		'left' => 'LEFT THE FORM on step ' . (int) $p['step'] . ' of 3 - same seller as the step 1 lead. Added: ' . implode( '; ', $changes ),
+	];
+	$note = [ $heads[ $kind ] ];
+	if ( 'new' === $kind ) {
+		foreach ( [ 'situation' => 'Situation', 'notes' => 'Notes' ] as $k => $label ) {
+			if ( ! empty( $p[ $k ] ) ) {
+				$note[] = $label . ': ' . $p[ $k ];
+			}
+		}
+		if ( '' !== $tl && ! isset( $times[ $tl ] ) ) {
+			$note[] = 'Timeline: ' . $tl;
 		}
 	}
-	if ( '' !== $tl && ! isset( $times[ $tl ] ) ) {
-		$note[] = 'Timeline: ' . $tl;
-	}
+	$note[] = 'Consent: ' . ( $p['consent'] ?? '' );
 	return [
 		'firstName'   => $name[0] ?? '',
 		'lastName'    => $name[1] ?? '',
@@ -1485,28 +1602,27 @@ function tph_partial_lead( array $p, $kind = 'new' ) {
 	];
 }
 
-function tph_partial_send( array $p, $kind = 'new' ) {
-	$lead = tph_partial_lead( $p, $kind );
-	// An update isn't sent to REsimpli: it refuses a second lead for the same address.
-	if ( 'new' === $kind && function_exists( 'tph_send_to_resimpli' ) ) {
-		$lead['sentToResimpli'] = tph_send_to_resimpli( $lead );
+/**
+ * Sends one step: 'new' creates the REsimpli lead and stores its id; 'step' and 'left' add a
+ * note to that lead. Every kind adds a row to the Seller Leads sheet (which emails you).
+ */
+function tph_partial_send( $key, array $p, $kind, array $changes = [] ) {
+	$lead = tph_partial_lead( $p, $kind, $changes );
+	if ( 'new' === $kind ) {
+		$lead['sentToResimpli'] = function_exists( 'tph_send_to_resimpli' ) ? tph_send_to_resimpli( $lead ) : 'Off';
+		if ( $key ) {
+			update_option( $key . '_lead', tph_partial_lead_id( $p ), false );
+		}
+	} else {
+		$p['leadId'] = tph_partial_wait_lead_id( $key );
+		$ok          = tph_resimpli_update( $p, array_merge( [ 'Website form, ' . strtok( $lead['reason'], '|' ) ], $changes ) );
+		$lead['sentToResimpli'] = $ok ? 'Yes - added as a note on the step 1 lead'
+			: ( '' === $p['leadId'] ? 'Not sent: step 1 lead not found in REsimpli' : 'Not sent: add the REsimpli Open API key (Settings > Turning Point Leads)' );
 	}
 	if ( function_exists( 'tph_send_to_sheet' ) ) {
 		tph_send_to_sheet( $lead );
 	}
-	$to   = defined( 'TPH_EMAIL' ) ? TPH_EMAIL : get_option( 'admin_email' );
-	$body = ( 'update' === $kind
-			? "More details on the seller who started the cash offer form (they didn't finish it):\n\n" . implode( "\n", tph_partial_changes( $p ) ) . "\n\n"
-			: "A seller just started the cash offer form. Call or text them now.\n\n" )
-		. 'Phone: ' . $lead['phone'] . "\nAddress: " . $lead['address']
-		. ( '' !== trim( $lead['firstName'] . $lead['lastName'] ) ? "\nName: " . trim( $lead['firstName'] . ' ' . $lead['lastName'] ) : '' )
-		. ( '' !== $lead['email'] ? "\nEmail: " . $lead['email'] : '' )
-		. ( '' !== $lead['condition'] ? "\nCondition: " . $lead['condition'] : '' )
-		. ( ! empty( $p['timeline'] ) ? "\nTimeline: " . $p['timeline'] : '' )
-		. "\n" . $lead['reason'] . "\nPage: " . $lead['sourcePage']
-		. ( isset( $lead['sentToResimpli'] ) ? "\nREsimpli: " . $lead['sentToResimpli'] : '' )
-		. ( 'update' === $kind ? "\nREsimpli: " . ( ! empty( $p['inResimpli'] ) ? 'added as a note on the lead' : 'not updated (add the REsimpli Open API key under Settings > Turning Point Leads)' ) : '' );
-	wp_mail( $to, ( 'update' === $kind ? 'Lead update: ' : 'New lead: ' ) . $lead['address'] . ' - ' . $lead['phone'], $body );
+	return $lead;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1550,7 +1666,29 @@ function tph_partial_lead_id( array $p ) {
 	}
 	$found = tph_resimpli_call( 'contactSearchByPhone', [ 'phoneNumber' => '+1' . tph_phone_digits( $p['phone'] ?? '' ), 'moduleId' => TPH_RESIMPLI_LEADS_MODULE ] );
 	$rows  = ( $found && 200 === $found[0] ) ? (array) ( $found[1]['data'] ?? [] ) : [];
-	return isset( $rows[0]['_id'] ) ? (string) $rows[0]['_id'] : '';
+	if ( isset( $rows[0]['_id'] ) ) {
+		return (string) $rows[0]['_id'];
+	}
+	// A lead REsimpli already had under this address (a returning seller with a new number).
+	$list = tph_rs_open( '/lead/list', [ 'searchStr' => strtolower( trim( (string) ( $p['address'] ?? '' ) ) ), 'page' => 1, 'limit' => 1 ] );
+	return $list && $list[0] < 300 ? tph_first_id( $list[1]['data'] ?? [] ) : '';
+}
+
+/** The first record id ("_id") in an API answer, however deep. */
+function tph_first_id( $data ) {
+	if ( ! is_array( $data ) ) {
+		return '';
+	}
+	if ( isset( $data['_id'] ) && is_string( $data['_id'] ) ) {
+		return $data['_id'];
+	}
+	foreach ( $data as $v ) {
+		$id = tph_first_id( $v );
+		if ( '' !== $id ) {
+			return $id;
+		}
+	}
+	return '';
 }
 
 /** Adds the lines as a note on the lead, and the timeline answer. True if REsimpli took the note. */

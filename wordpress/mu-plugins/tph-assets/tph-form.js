@@ -1,8 +1,8 @@
 /*
  * Turning Point Homes: turns the lead form into 3 short steps (address and phone first, then
  * a few one-tap questions, then name and email). Tapping the step-1 button (under the call/text
- * consent notice) sends the lead right away, and each later answer is added to that same lead
- * (see "Unfinished leads" in turning-point-seo.php). It is the same Elementor form underneath:
+ * consent notice) sends the lead right away, and every later "Next" sends what was added
+ * (see "Step-by-step leads" in turning-point-seo.php). It is the same Elementor form underneath:
  * the same fields go to the same place, so lead delivery is unchanged. Without JavaScript
  * the plain form still works.
  * It also sends call, text and form events to Google Analytics / Tag Manager when they're installed.
@@ -122,11 +122,12 @@
 		var tok = token(), saved = false, saveTimer = null;
 		var endpoint = '/?rest_route=/tph/v1/partial';
 		function field(n) { var i = form.querySelector('input[name="' + n + '"]'); return i ? i.value : ''; }
-		function save(step) {
+		function save(step, advance) {
 			if (!saved) return;
 			var data = new FormData();
 			data.append('t', tok);
 			data.append('step', step || cur + 1);
+			if (advance) data.append('advance', '1');
 			data.append('address', addrIn.value.trim());
 			data.append('phone', phoneIn.value.trim());
 			data.append('name', nameIn.value.trim());
@@ -210,9 +211,9 @@
 				}
 				if (!started) { started = true; track('lead_form_start'); }
 				saved = true;
-				save(1);
+				save(1, true);
 			} else {
-				save(cur + 1);
+				save(cur + 2, true);
 			}
 			show(cur + 1, true);
 		});
@@ -232,9 +233,19 @@
 				form.querySelectorAll('.tph-off').forEach(function (x) { x.classList.remove('tph-off'); });
 				nav.classList.add('tph-off');
 				head.style.display = 'none';
+				if (btnText) btnText.textContent = 'Send Me My Offer';
 			}
 		}).observe(form, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
-		form.addEventListener('submit', function () { sync(); track('lead_form_submit'); }, true);
+		form.addEventListener('submit', function () {
+			sync();
+			track('lead_form_submit');
+			if (btnText) btnText.textContent = 'Sending…';
+		}, true);
+		// Elementor sends the seller to the thank-you page; if that's ever slow, don't leave them guessing.
+		if (window.jQuery) window.jQuery(form).on('submit_success', function () {
+			if (btnText) btnText.textContent = 'Sent ✓';
+			setTimeout(function () { if (!/thank-you/.test(location.pathname)) location.href = '/thank-you/'; }, 2500);
+		});
 		show(0, false);
 	}
 
