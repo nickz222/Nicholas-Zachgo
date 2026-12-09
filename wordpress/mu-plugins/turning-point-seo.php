@@ -45,9 +45,9 @@ const TPH_SEO_PAGES = [
 		'crumb' => 'About Us',
 	],
 	'contact-us'      => [
-		'title' => 'Contact Turning Point Homes | Independence, MO',
+		'title' => 'Contact Turning Point Homes | Kansas City Metro Cash Buyer',
 		'h1'    => [ 'Contact Us', 'Contact Turning Point Homes' ],
-		'desc'  => 'Contact Turning Point Homes in Independence, MO for a free, no-obligation cash offer on your house. Call, text, email, or fill out our quick form.',
+		'desc'  => 'Contact Turning Point Homes for a free, no-obligation cash offer on your house anywhere in the Kansas City metro, MO or KS. Call, text, email, or use our form.',
 		'crumb' => 'Contact Us',
 	],
 	'faqs'            => [
@@ -361,6 +361,7 @@ function tph_seo_fix_html( $html ) {
 	$html = tph_add_honeypot( $html );
 	$html = tph_no_entrance_effects( $html );
 	$html = tph_footer_headings( $html );
+	$html = tph_lazy_images( $html );
 	if ( 'home' === tph_seo_slug() ) {
 		$html = tph_home_areas_block( $html );
 	}
@@ -371,6 +372,27 @@ function tph_seo_fix_html( $html ) {
 	$html = preg_replace_callback( '#(<script type="application/ld\+json"[^>]*>)(.*?)(</script>)#s', 'tph_seo_area_served', $html );
 
 	return strtr( $html, TPH_COPY_FIXES );
+}
+
+// Photos below the top of the page wait until the visitor scrolls near them.
+// The first image in the body (header logo) and the preloaded hero stay eager.
+function tph_lazy_images( $html ) {
+	$body = strpos( $html, '<body' );
+	if ( false === $body ) {
+		return $html;
+	}
+	$seen = 0;
+	$rest = preg_replace_callback(
+		'#<img\b(?![^>]*\sloading=)[^>]*>#',
+		function ( $m ) use ( &$seen ) {
+			if ( 0 === $seen++ ) {
+				return $m[0];
+			}
+			return substr( $m[0], 0, 4 ) . ' loading="lazy" decoding="async"' . substr( $m[0], 4 );
+		},
+		substr( $html, $body )
+	);
+	return substr( $html, 0, $body ) . $rest;
 }
 
 // Replace areaServed in the business schema with the whole metro (TPH_AREA_SERVED).
