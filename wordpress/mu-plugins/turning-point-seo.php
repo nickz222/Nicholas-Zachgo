@@ -1365,6 +1365,8 @@ function tph_partial_save( WP_REST_Request $req ) {
 	update_option( $key, $p, false );
 	if ( $first ) {
 		tph_partial_send( $p, 'new' );
+		$p['leadId'] = tph_partial_lead_id( $p );
+		update_option( $key, $p, false );
 	}
 
 	$index           = get_option( TPH_PARTIAL_INDEX, [] );
@@ -1388,6 +1390,18 @@ add_action(
 		foreach ( array_keys( get_option( TPH_PARTIAL_INDEX, [] ) ) as $token ) {
 			$p = get_option( 'tph_partial_' . $token, [] );
 			if ( $p && tph_phone_digits( $p['phone'] ?? '' ) === $phone ) {
+				if ( empty( $p['done'] ) && ! empty( $p['leadId'] ) ) {
+					// Put the finished form's details on the lead step 1 created.
+					$lines = [ 'Website form finished (all 3 steps).' ];
+					foreach ( [ 'field_69feae3' => 'Name', 'field_9c7cf18' => 'Email', 'field_b62ee84' => 'Answers' ] as $id => $label ) {
+						$v = trim( (string) ( $fields[ $id ]['value'] ?? '' ) );
+						if ( '' !== $v && 'Not specified' !== $v ) {
+							$lines[] = $label . ': ' . $v;
+						}
+					}
+					$p['timeline'] = preg_match( '/Timeline: ([^|]+)/', (string) ( $fields['field_b62ee84']['value'] ?? '' ), $m ) ? trim( $m[1] ) : ( $p['timeline'] ?? '' );
+					tph_resimpli_update( $p, $lines );
+				}
 				$p['done'] = 1;
 				update_option( 'tph_partial_' . $token, $p, false );
 			}
@@ -1414,7 +1428,9 @@ function tph_partial_flush() {
 			continue;
 		}
 		delete_option( $key ); // Before sending, so an overlapping run can't send it twice.
-		if ( tph_partial_changes( $p ) ) {
+		$changes = tph_partial_changes( $p );
+		if ( $changes ) {
+			$p['inResimpli'] = tph_resimpli_update( $p, array_merge( [ 'Website form update (they stopped after step ' . (int) $p['step'] . ' of 3).' ], $changes ) );
 			tph_partial_send( $p, 'update' );
 		}
 		unset( $index[ $token ] );
@@ -1488,6 +1504,100 @@ function tph_partial_send( array $p, $kind = 'new' ) {
 		. ( '' !== $lead['condition'] ? "\nCondition: " . $lead['condition'] : '' )
 		. ( ! empty( $p['timeline'] ) ? "\nTimeline: " . $p['timeline'] : '' )
 		. "\n" . $lead['reason'] . "\nPage: " . $lead['sourcePage']
-		. ( isset( $lead['sentToResimpli'] ) ? "\nREsimpli: " . $lead['sentToResimpli'] : '' );
+		. ( isset( $lead['sentToResimpli'] ) ? "\nREsimpli: " . $lead['sentToResimpli'] : '' )
+		. ( 'update' === $kind ? "\nREsimpli: " . ( ! empty( $p['inResimpli'] ) ? 'added as a note on the lead' : 'not updated (add the REsimpli Open API key under Settings > Turning Point Leads)' ) : '' );
 	wp_mail( $to, ( 'update' === $kind ? 'Lead update: ' : 'New lead: ' ) . $lead['address'] . ' - ' . $lead['phone'], $body );
+}
+
+/* ------------------------------------------------------------------ */
+/* REsimpli Open API: notes and answers on the lead step 1 created.   */
+/* ------------------------------------------------------------------ */
+// The web form API that creates leads can't change them, so updates use REsimpli's Open API
+// (https://developer.resimpli.com). Its key comes from REsimpli: Settings > API & Webhooks, and
+// is pasted into WordPress under Settings > Turning Point Leads (stored in the database, not here).
+const TPH_RS_OPEN_API = 'https://api.resimpli.com/api/v6/openapi';
+const TPH_RS_KEY_OPT  = 'tph_resimpli_open_key';
+
+function tph_rs_open( $path, array $body ) {
+	$key = (string) get_option( TPH_RS_KEY_OPT, '' );
+	if ( '' === $key ) {
+		return null;
+	}
+	$r = wp_remote_post(
+		TPH_RS_OPEN_API . $path,
+		[
+			'timeout' => 15,
+			'headers' => [ 'Authorization' => $key, 'Content-Type' => 'application/json', 'Accept' => 'application/json' ],
+			'body'    => wp_json_encode( $body ),
+		]
+	);
+	if ( is_wp_error( $r ) ) {
+		error_log( 'Turning Point leads: REsimpli Open API ' . $path . ': ' . $r->get_error_message() );
+		return null;
+	}
+	$code = (int) wp_remote_retrieve_response_code( $r );
+	$data = json_decode( (string) wp_remote_retrieve_body( $r ), true );
+	if ( $code >= 300 ) {
+		error_log( 'Turning Point leads: REsimpli Open API ' . $path . ' answered ' . $code . ': ' . substr( (string) wp_remote_retrieve_body( $r ), 0, 300 ) );
+	}
+	return [ $code, is_array( $data ) ? $data : [] ];
+}
+
+/** The REsimpli lead id for the lead step 1 just created: the newest lead with this phone. */
+function tph_partial_lead_id( array $p ) {
+	if ( ! function_exists( 'tph_resimpli_call' ) || ! defined( 'TPH_RESIMPLI_LEADS_MODULE' ) ) {
+		return '';
+	}
+	$found = tph_resimpli_call( 'contactSearchByPhone', [ 'phoneNumber' => '+1' . tph_phone_digits( $p['phone'] ?? '' ), 'moduleId' => TPH_RESIMPLI_LEADS_MODULE ] );
+	$rows  = ( $found && 200 === $found[0] ) ? (array) ( $found[1]['data'] ?? [] ) : [];
+	return isset( $rows[0]['_id'] ) ? (string) $rows[0]['_id'] : '';
+}
+
+/** Adds the lines as a note on the lead, and the timeline answer. True if REsimpli took the note. */
+function tph_resimpli_update( array $p, array $lines ) {
+	if ( empty( $p['leadId'] ) ) {
+		return false;
+	}
+	$note = tph_rs_open( '/activity/add', [ 'moduleId' => 1, 'subModuleId' => $p['leadId'], 'comment' => implode( "\n", $lines ) ] );
+	$times = [ 'As soon as possible' => 'ASAP', 'Just exploring' => 'Not Sure', '1 to 3 months' => 'Sometime in next few months' ];
+	if ( isset( $times[ $p['timeline'] ?? '' ] ) && defined( 'TPH_Q_TIMELINE' ) ) {
+		tph_rs_open( '/updateCustomQuestion', [ 'moduleType' => 1, 'subModuleId' => $p['leadId'], 'customQuestion' => [ [ 'questionId' => TPH_Q_TIMELINE, 'value' => $times[ $p['timeline'] ] ] ] ] );
+	}
+	return $note && $note[0] < 300;
+}
+
+// Settings > Turning Point Leads: where the REsimpli Open API key is pasted.
+add_action(
+	'admin_menu',
+	function () {
+		add_options_page( 'Turning Point Leads', 'Turning Point Leads', 'manage_options', 'tph-leads', 'tph_leads_settings_page' );
+	}
+);
+
+function tph_leads_settings_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$msg = '';
+	if ( isset( $_POST['tph_rs_key'] ) && check_admin_referer( 'tph_rs_key' ) ) {
+		$new = trim( sanitize_text_field( wp_unslash( $_POST['tph_rs_key'] ) ) );
+		if ( '' !== $new ) {
+			update_option( TPH_RS_KEY_OPT, $new, false );
+			$test = tph_rs_open( '/getUserInfo', [] );
+			$msg  = ( $test && $test[0] < 300 ) ? 'Saved, and REsimpli accepted the key.' : 'Saved, but REsimpli did not accept the key. Check that you copied all of it.';
+		}
+	}
+	$has = '' !== (string) get_option( TPH_RS_KEY_OPT, '' );
+	echo '<div class="wrap"><h1>Turning Point Leads</h1>';
+	if ( $msg ) {
+		echo '<div class="notice notice-info"><p>' . esc_html( $msg ) . '</p></div>';
+	}
+	echo '<p>When a seller taps the first button on the cash offer form, their lead goes to REsimpli right away. '
+		. 'Their later answers (name, email, condition, timeline) are added to that same lead as a note, using REsimpli\'s Open API key.</p>'
+		. '<p>Get the key in REsimpli: <strong>Settings &gt; API &amp; Webhooks</strong>. Paste it here and save.</p>'
+		. '<form method="post">';
+	wp_nonce_field( 'tph_rs_key' );
+	echo '<p><input type="password" name="tph_rs_key" class="regular-text" autocomplete="off" placeholder="' . ( $has ? 'Key saved. Paste a new one to replace it.' : 'Paste the REsimpli Open API key' ) . '"></p>';
+	submit_button( 'Save key' );
+	echo '</form><p>Status: ' . ( $has ? '&#10003; Key saved.' : 'No key yet.' ) . '</p></div>';
 }
