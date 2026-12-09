@@ -15,6 +15,11 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+// The mu-plugins folder. On the live site this file is deployed as tph-assets/tph-core-<version>.php
+// and loaded by a small turning-point-seo.php (see deploy/deploy-seo.sh), so set by that loader.
+if ( ! defined( 'TPH_MU_DIR' ) ) {
+	define( 'TPH_MU_DIR', __DIR__ );
+}
 
 /*
  * Per page: SEO title (the blue link in Google, keep under ~60 characters), the H1 that
@@ -850,7 +855,7 @@ add_shortcode( 'tph_page', 'tph_seo_page_html' );
 
 function tph_seo_page_html( $atts ) {
 	$slug = sanitize_title( $atts['slug'] ?? '' );
-	$file = __DIR__ . '/tph-pages/' . $slug . '.html';
+	$file = TPH_MU_DIR . '/tph-pages/' . $slug . '.html';
 	if ( ! $slug || ! is_readable( $file ) ) {
 		return '';
 	}
@@ -1080,7 +1085,7 @@ const TPH_GSC_TOKEN  = '';  // Google Search Console HTML-tag verification code 
 add_action(
 	'wp_enqueue_scripts',
 	function () {
-		$file = __DIR__ . '/tph-assets/tph-form.js';
+		$file = TPH_MU_DIR . '/tph-assets/tph-form.js';
 		wp_enqueue_script( 'tph-form', WPMU_PLUGIN_URL . '/tph-assets/tph-form.js', [ 'jquery' ], (string) @filemtime( $file ), true );
 	},
 	30
