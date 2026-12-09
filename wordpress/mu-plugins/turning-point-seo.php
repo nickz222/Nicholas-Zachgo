@@ -452,12 +452,17 @@ function tph_form_ux( $html ) {
 			. '<p class="tph-form-call">Prefer to talk? <a href="tel:+18163070725">Call or text (816) 307-0725</a></p>',
 		$html
 	);
+	// The testimonial sliders held template text ("Tammy Jo", "Keisha Worthington, St. Charles MO")
+	// and non-seller reviews. Show real Google reviews from home sellers in their place.
+	foreach ( TPH_TESTIMONIAL_WIDGETS as $id ) {
+		$html = tph_replace_element( $html, $id, '<div class="elementor-element tph-reviews-inplace">' . tph_reviews_section( 4, false ) . '</div>' );
+	}
 	// Google rating right above each lead form.
 	$html = preg_replace( '#(<form class="elementor-form"[^>]*name="Sell Your House Form")#', tph_rating_badge() . '$1', $html );
 	// Real reviews and the cash-vs-listing comparison above the footer.
 	$extra = [
-		'home'            => [ 'reviews', 'compare' ],
-		'sell-your-house' => [ 'reviews', 'compare' ],
+		'home'            => [ 'compare' ], // Reviews replace the old slider (TPH_TESTIMONIAL_WIDGETS).
+		'sell-your-house' => [ 'compare' ],
 		'how-it-works'    => [ 'compare', 'reviews' ],
 		'about-us'        => [ 'reviews' ],
 	][ tph_seo_slug() ] ?? [];
@@ -525,6 +530,8 @@ html{scroll-behavior:smooth}#get-offer{scroll-margin-top:16px}
 .tph-sec .tph-btn{display:inline-block;margin:0 8px 10px;padding:15px 26px;border-radius:8px;background:#ff8c00;color:#fff!important;font-weight:700;font-size:16px;text-decoration:none!important}
 .tph-sec .tph-btn-alt{background:#fff;color:#1f6fb2!important;border:2px solid #1f6fb2}
 @media (max-width:600px){.tph-review-grid .tph-review:nth-child(n+4){display:none}.tph-compare th,.tph-compare td{padding:10px;font-size:14px}.tph-sec .tph-btn{display:block;margin:0 0 10px}}
+.tph-reviews-inplace{width:100%}.tph-reviews-inplace .tph-reviews-sum,.tph-reviews-inplace .tph-reviews-more{text-align:left}
+.tph-reviews-inplace .tph-review-grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 /* Old back-to-top widget: an empty orange square over the footer text. */
 .elementor-widget-elementskit-back-to-top{display:none!important}
 /* "We buy houses" links under the footer, in the footer's colors. */
@@ -547,6 +554,26 @@ html{scroll-behavior:smooth}#get-offer{scroll-margin-top:16px}
 	20
 );
 
+const TPH_TESTIMONIAL_WIDGETS = [ 'bc9689c', 'e9ff7ba' ]; // Home and Sell Your House sliders.
+
+// Replace one Elementor element (found by its data-id) and everything inside it.
+function tph_replace_element( $html, $id, $new ) {
+	$start = strpos( $html, '<div class="elementor-element elementor-element-' . $id . ' ' );
+	if ( false === $start ) {
+		return $html;
+	}
+	$depth = 0;
+	$pos   = $start;
+	while ( preg_match( '#<div\b|</div>#', $html, $m, PREG_OFFSET_CAPTURE, $pos ) ) {
+		$depth += '</div>' === $m[0][0] ? -1 : 1;
+		$pos    = $m[0][1] + strlen( $m[0][0] );
+		if ( 0 === $depth ) {
+			return substr( $html, 0, $start ) . $new . substr( $html, $pos );
+		}
+	}
+	return $html;
+}
+
 function tph_stars() {
 	return '<span class="tph-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>';
 }
@@ -556,13 +583,13 @@ function tph_rating_badge() {
 		. ' <strong>' . TPH_GOOGLE_RATING . '</strong> on Google &middot; ' . TPH_GOOGLE_COUNT . ' reviews</a>';
 }
 
-function tph_reviews_section( $count ) {
+function tph_reviews_section( $count, $heading = true ) {
 	$cards = '';
 	foreach ( array_slice( TPH_SELLER_REVIEWS, 0, $count ) as $r ) {
 		$cards .= '<figure class="tph-review">' . tph_stars() . '<blockquote>' . esc_html( $r[1] ) . '</blockquote>'
 			. '<figcaption>' . esc_html( $r[0] ) . ' <span>&middot; Google review</span></figcaption></figure>';
 	}
-	return '<div class="tph-reviews-wrap"><h2>What Kansas City Sellers Say About Us</h2>'
+	return '<div class="tph-reviews-wrap">' . ( $heading ? '<h2>What Kansas City Sellers Say About Us</h2>' : '' )
 		. '<p class="tph-reviews-sum">' . tph_stars() . ' <strong>' . TPH_GOOGLE_RATING . ' out of 5</strong> from ' . TPH_GOOGLE_COUNT . ' Google reviews</p>'
 		. '<div class="tph-review-grid">' . $cards . '</div>'
 		. '<p class="tph-reviews-more"><a href="' . esc_attr( TPH_REVIEWS_URL ) . '" target="_blank" rel="noopener">Read all ' . TPH_GOOGLE_COUNT . ' reviews on Google &rarr;</a></p></div>';

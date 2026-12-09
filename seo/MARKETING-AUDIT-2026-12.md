@@ -61,7 +61,7 @@ Right now there's no way to know how many visitors, calls or form leads come fro
 - **Two-step form:** step 1 asks only for address and phone. Step 2 asks name, email and reason. Shorter first steps usually raise completions. It needs an Elementor form change; test it on the Sell page first.
 - **Make "Reason for selling" optional.** It's a required free-text box, the slowest field on mobile.
 - **Short video (60–90 seconds) of Nick:** who you are, how it works, "we'll tell you honestly if listing is better." Put it on Home and Sell. Investor-site providers report video lifts conversions.
-- **Replace stock-looking testimonials.** "Tammy Jo" and "Keisha Worthington, St. Charles MO" in the slider read like template text. If they aren't real customers, remove them: fake testimonials violate FTC rules (2024 rule on fake reviews). The real Google reviews now cover that job.
+- **Testimonials: done.** The Home and Sell sliders held template text ("Tammy Jo", "Keisha Worthington, St. Charles MO", "Milton Cox": none on Google) plus non-seller reviews (a storage customer, a family member, an investor partner). Both sliders now show real Google reviews from home sellers.
 - **Recent purchases gallery:** 6–12 real KC houses you bought (city, situation, days to close). Proof beats claims.
 - **Headline:** "Sell Your House Fast in Kansas City, As-Is, for Cash" (benefit and city) vs. the current "We Buy Houses In Kansas City Metro Areas…". A/B test once GA4 is live.
 - **"100% Satisfaction Guaranteed" stat:** make sure you can back it up, or replace it with something factual ("39 five-star Google reviews").
