@@ -13,6 +13,15 @@ function is_page() { return true; }
 function get_queried_object() { return (object) [ 'post_name' => $GLOBALS['slug'] ]; }
 function is_admin() { return false; }
 function wp_doing_ajax() { return false; }
+function esc_html( $v ) { return htmlspecialchars( $v ); }
+function sanitize_title( $v ) { return preg_replace( '/[^a-z0-9-]/', '', strtolower( $v ) ); }
+function add_shortcode( $t, $cb ) { $GLOBALS['hooks'][ 'shortcode_' . $t ][] = $cb; }
+$GLOBALS['options'] = []; $GLOBALS['inserted'] = []; $GLOBALS['existing'] = [];
+function get_option( $k, $d = false ) { return $GLOBALS['options'][ $k ] ?? $d; }
+function update_option( $k, $v ) { $GLOBALS['options'][ $k ] = $v; }
+function get_page_by_path( $p ) { return isset( $GLOBALS['existing'][ $p ] ) ? (object) [ 'ID' => $GLOBALS['existing'][ $p ] ] : null; }
+function wp_insert_post( $a ) { $GLOBALS['inserted'][] = $a; return 100 + count( $GLOBALS['inserted'] ); }
+function is_wp_error( $v ) { return false; }
 
 require __DIR__ . '/../wordpress/mu-plugins/turning-point-seo.php';
 $fails = 0;
@@ -49,6 +58,36 @@ $out = tph_seo_fix_html( '<h1 class="x">Sell Your House</h1><h2 class="x">Sell Y
 check( 'H1 replaced, H2 with same text untouched', '<h1 class="x">Sell Your House Fast for Cash in Kansas City &amp; Independence, MO</h1><h2 class="x">Sell Your House</h2>' === $out );
 $c = tph_seo_fix_html( '<span class="elementor-counter-number" data-duration="2000" data-to-value="180" data-from-value="0">0</span>' );
 check( 'counter prints real number', false !== strpos( $c, '>180</span>' ) );
+
+// Page creation.
+$GLOBALS['existing'] = [ 'stop-foreclosure-kansas-city' => 7 ];
+tph_seo_create_pages();
+check( '4 pages inserted, existing slug reused', 4 === count( $GLOBALS['inserted'] ) && 7 === $GLOBALS['options']['tph_seo_created_pages']['stop-foreclosure-kansas-city'] );
+check( 'inserted pages are published with shortcode', 'publish' === $GLOBALS['inserted'][0]['post_status'] && false !== strpos( $GLOBALS['inserted'][0]['post_content'], '[tph_page slug=' ) );
+tph_seo_create_pages();
+check( 'pages are created only once', 4 === count( $GLOBALS['inserted'] ) );
+
+foreach ( TPH_SEO_PAGES as $slug => $p ) {
+	if ( empty( $p['create'] ) ) { continue; }
+	$html = tph_seo_page_html( [ 'slug' => $slug ] );
+	preg_match_all( '#<h1\b#', $html, $h1 );
+	check( "$slug renders, one H1, CTA filled", strlen( $html ) > 3000 && 1 === count( $h1[0] ) && false === strpos( $html, '{{' ) && false !== strpos( $html, '/sell-your-house/' ) );
+	preg_match_all( '#href="(/[^"]*)"#', $html, $links );
+	foreach ( $links[1] as $l ) {
+		$ls = trim( $l, '/' );
+		check( "$slug link $l points to a real page", isset( TPH_SEO_PAGES[ $ls ] ) || in_array( $ls, [ 'sell-your-house', 'how-it-works' ], true ) );
+	}
+	$GLOBALS['slug'] = $slug;
+	$out = tph_seo_fix_html( '<html><head><title>x</title></head><body></body></html>' );
+	check( "$slug gets a meta description", false !== strpos( $out, '<meta name="description"' ) );
+}
+check( 'unknown slug renders nothing', '' === tph_seo_page_html( [ 'slug' => '../../etc/passwd' ] ) );
+ob_start(); $GLOBALS['hooks']['wp_footer'][0](); $f = ob_get_clean();
+check( 'footer links to all 5 pages', 5 === substr_count( $f, '<a href=' ) );
+$GLOBALS['slug'] = 'home';
+$y = tph_seo_fix_html( '<span class="elementor-counter-number" data-to-value="15" data-from-value="0">0</span>' );
+$expect = (int) gmdate( 'Y' ) - 2019 - ( (int) gmdate( 'n' ) < 2 ? 1 : 0 );
+check( "years counter shows $expect, not 15", false !== strpos( $y, '>' . $expect . '</span>' ) );
 
 // Against real saved pages, when given.
 $dir = $argv[1] ?? '';

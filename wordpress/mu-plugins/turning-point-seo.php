@@ -56,7 +56,52 @@ const TPH_SEO_PAGES = [
 		'desc'  => 'Answers to common questions about selling your house for cash to Turning Point Homes in Kansas City & Independence, MO: fees, repairs, timing and offers.',
 		'crumb' => 'FAQs',
 	],
+	// Pages this plugin creates (content in tph-pages/<slug>.html, edit and re-upload to change).
+	'we-buy-houses-independence-mo'     => [
+		'title'  => 'We Buy Houses Independence MO | Fast Cash Offer',
+		'desc'   => 'Need to sell your house fast in Independence, MO? Turning Point Homes is a local cash buyer based here. Any condition, no fees, close on your schedule.',
+		'crumb'  => 'We Buy Houses Independence, MO',
+		'create' => 'We Buy Houses in Independence, MO',
+	],
+	'we-buy-houses-kansas-city-mo'      => [
+		'title'  => 'We Buy Houses Kansas City MO | Cash Offer, Any Condition',
+		'desc'   => 'Sell your Kansas City, MO house for cash, as-is. Local buyer since 2019: no repairs, no commissions, no closing costs, and you pick the closing date.',
+		'crumb'  => 'We Buy Houses Kansas City, MO',
+		'create' => 'We Buy Houses in Kansas City, MO',
+	],
+	'sell-inherited-house-kansas-city'  => [
+		'title'  => 'Sell an Inherited House in Kansas City | Probate Help',
+		'desc'   => 'Inherited a house in the Kansas City area? Sell it as-is for cash, leave the belongings behind, and close on a date that works for the family and the estate.',
+		'crumb'  => 'Sell an Inherited House',
+		'create' => 'Sell an Inherited House in Kansas City',
+	],
+	'sell-house-as-is-kansas-city'      => [
+		'title'  => 'Sell Your House As-Is in Kansas City | Any Condition',
+		'desc'   => 'Foundation problems, roof leaks, fire or water damage, a full cleanout? Sell your Kansas City house as-is for cash. No repairs, no cleaning, no commissions.',
+		'crumb'  => 'Sell Your House As-Is',
+		'create' => 'Sell Your House As-Is in Kansas City',
+	],
+	'stop-foreclosure-kansas-city'      => [
+		'title'  => 'Facing Foreclosure in Kansas City? Sell Your House Fast',
+		'desc'   => 'Behind on mortgage payments in the Kansas City area? Learn your options and how a fast cash sale may let you pay off the loan before a foreclosure sale.',
+		'crumb'  => 'Facing Foreclosure',
+		'create' => 'Facing Foreclosure in Kansas City? Your Options',
+	],
 ];
+
+// Footer links to the pages above, so Google finds them from every page.
+const TPH_FOOTER_LINKS = [
+	'we-buy-houses-independence-mo'    => 'Independence, MO',
+	'we-buy-houses-kansas-city-mo'     => 'Kansas City, MO',
+	'sell-inherited-house-kansas-city' => 'Inherited Houses',
+	'sell-house-as-is-kansas-city'     => 'Sell As-Is',
+	'stop-foreclosure-kansas-city'     => 'Facing Foreclosure',
+];
+
+// Google Business Profile: link to your reviews and the "write a review" page.
+const TPH_REVIEWS_URL      = 'https://maps.google.com/maps?cid=16334995720490560397';
+const TPH_WRITE_REVIEW_URL = 'https://search.google.com/local/writereview?placeid=ChIJJxnb004bwYcRjatdrw-QseI';
+const TPH_FOUNDED_YEAR     = 2019; // Opening date on your Google Business Profile (Feb 2019).
 
 // Fixes applied on every page: typo, brand name, founder photo alt text, and a Dallas, TX
 // address left in the Terms of Use template (Google sees conflicting addresses for the business).
@@ -187,6 +232,11 @@ function tph_seo_fix_html( $html ) {
 		);
 	}
 
+	// "Years in Business" was set to 15, but the business opened in 2019 (Google Business
+	// Profile). Show the real number of full years so the site matches Google.
+	$years = (int) gmdate( 'Y' ) - TPH_FOUNDED_YEAR - ( (int) gmdate( 'n' ) < 2 ? 1 : 0 );
+	$html  = str_replace( 'data-to-value="15"', 'data-to-value="' . $years . '"', $html );
+
 	// Elementor counters print "0" and count up with JavaScript, so Google reads
 	// "0+ Houses Purchased". Print the real number; the animation still runs.
 	$html = preg_replace(
@@ -195,5 +245,90 @@ function tph_seo_fix_html( $html ) {
 		$html
 	);
 
+	if ( $page && ! empty( $page['create'] ) && false === stripos( $html, '<meta name="description"' ) ) {
+		$html = preg_replace( '#</title>#i', "</title>\n" . '<meta name="description" content="' . esc_attr( $page['desc'] ) . '">', $html, 1 );
+	}
+
 	return strtr( $html, TPH_COPY_FIXES );
 }
+
+/* 4. Create the location and situation pages ------------------------ */
+
+add_action( 'init', 'tph_seo_create_pages' );
+
+function tph_seo_create_pages() {
+	$done = (array) get_option( 'tph_seo_created_pages', [] );
+	foreach ( TPH_SEO_PAGES as $slug => $page ) {
+		// Created once. If you delete a page in WordPress it stays deleted.
+		if ( empty( $page['create'] ) || isset( $done[ $slug ] ) ) {
+			continue;
+		}
+		$existing = get_page_by_path( $slug );
+		$id       = $existing ? $existing->ID : wp_insert_post(
+			[
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => $page['create'],
+				'post_name'    => $slug,
+				'post_content' => '[tph_page slug="' . $slug . '"]',
+			]
+		);
+		if ( $id && ! is_wp_error( $id ) ) {
+			$done[ $slug ] = (int) $id;
+		}
+	}
+	update_option( 'tph_seo_created_pages', $done );
+}
+
+add_shortcode( 'tph_page', 'tph_seo_page_html' );
+
+function tph_seo_page_html( $atts ) {
+	$slug = sanitize_title( $atts['slug'] ?? '' );
+	$file = __DIR__ . '/tph-pages/' . $slug . '.html';
+	if ( ! $slug || ! is_readable( $file ) ) {
+		return '';
+	}
+	$html = file_get_contents( $file );
+	$cta  = '<div class="tph-cta-box"><p><strong>Get your free, no-obligation cash offer.</strong> No repairs, no fees, no pressure.</p>'
+		. '<a class="tph-btn" href="' . esc_attr( home_url( '/sell-your-house/' ) ) . '">Get My Cash Offer</a> '
+		. '<a class="tph-btn tph-btn-alt" href="tel:+18163070725">Call or Text (816) 307-0725</a></div>';
+	$reviews = '<p class="tph-reviews">Rated <strong>4.9 out of 5</strong> by sellers and partners on Google. '
+		. '<a href="' . esc_attr( TPH_REVIEWS_URL ) . '" target="_blank" rel="noopener">Read our Google reviews</a></p>';
+	$html = str_replace( [ '{{CTA}}', '{{REVIEWS}}' ], [ $cta, $reviews ], $html );
+	return tph_seo_page_css() . '<div class="tph-page">' . $html . '</div>';
+}
+
+function tph_seo_page_css() {
+	return '<style>
+.tph-page{max-width:860px;margin:0 auto;padding:32px 20px 48px;color:#1f2933;font-size:18px;line-height:1.65}
+.tph-page h1{font-size:clamp(30px,5vw,42px);line-height:1.2;margin:0 0 12px}
+.tph-page h2{font-size:clamp(24px,3.5vw,30px);line-height:1.25;margin:40px 0 12px}
+.tph-page h3{font-size:20px;margin:24px 0 8px}
+.tph-page .tph-lead{font-size:20px;color:#3e4c59}
+.tph-page ul,.tph-page ol{padding-left:24px}.tph-page li{margin-bottom:8px}
+.tph-cta-box{background:#f0f7f3;border:1px solid #cfe6d8;border-radius:12px;padding:20px 24px;margin:24px 0}
+.tph-cta-box p{margin:0 0 14px}
+.tph-btn{display:inline-block;margin:0 10px 10px 0;padding:14px 26px;border-radius:8px;background:#2f855a;color:#fff!important;font-weight:700;text-decoration:none}
+.tph-btn-alt{background:#fff;color:#2f855a!important;border:2px solid #2f855a}
+.tph-reviews{font-size:16px;color:#52606d}
+.tph-page table{width:100%;border-collapse:collapse;font-size:16px;margin:16px 0}
+.tph-page th,.tph-page td{border:1px solid #e4e7eb;padding:10px;text-align:left;vertical-align:top}
+.tph-page th{background:#f5f7fa}
+.tph-related{border-top:1px solid #e4e7eb;margin-top:40px;padding-top:16px;font-size:16px}
+</style>';
+}
+
+/* 5. "Areas we serve" links in the footer of every page --------------- */
+
+add_action(
+	'wp_footer',
+	function () {
+		$links = [];
+		foreach ( TPH_FOOTER_LINKS as $slug => $label ) {
+			$links[] = '<a href="' . esc_attr( home_url( '/' . $slug . '/' ) ) . '">' . esc_html( $label ) . '</a>';
+		}
+		echo '<nav class="tph-areas" aria-label="Areas we serve" style="text-align:center;padding:14px 16px;font-size:15px;background:#f5f7fa;color:#3e4c59">'
+			. '<strong>We buy houses:</strong> ' . implode( ' &middot; ', $links ) . '</nav>';
+	},
+	5
+);
