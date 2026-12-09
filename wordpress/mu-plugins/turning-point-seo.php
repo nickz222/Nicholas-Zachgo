@@ -154,6 +154,18 @@ const TPH_AREA_SERVED = [
 
 // Google Business Profile: link to your reviews and the "write a review" page.
 const TPH_REVIEWS_URL      = 'https://maps.google.com/maps?cid=16334995720490560397';
+// Google Business Profile rating, as of 2026-12-09. Update when the count changes.
+const TPH_GOOGLE_RATING = '4.9';
+const TPH_GOOGLE_COUNT  = 39;
+// Real Google reviews from home sellers (first name and last initial, as shown on Google).
+const TPH_SELLER_REVIEWS = [
+	[ 'Aidan R.', 'My house needed way too many repairs and I just didn’t have the time or money to deal with it. Turning Point Homes gave me a fair cash offer and made the whole process simple. No fees, no fixing anything, just straight-up honest help.' ],
+	[ 'Amy F.', 'They’re honest, down-to-earth, and really care about the people they work with. If you’re in a tough spot and need to sell your house quickly, they make the whole process simple and stress-free. There’s no pressure, no gimmicks.' ],
+	[ 'Logan T.', 'Very friendly and helpful staff that communicates well! They were very fair on their offer and made the process so simple for me. I would do business with them again!' ],
+	[ 'Devan C.', 'Amazing company to work with. They handled pretty much everything and closed on the date they said they would. I highly recommend!' ],
+	[ 'Danita H.', 'I recommend them when you want to sell your house trouble free. The whole team was awesome to work with.' ],
+	[ 'Matt B.', 'A pleasure to work with! Communicated well during the process, fair on the agreed upon price, friendly team, and did what was communicated from start to finish.' ],
+];
 const TPH_WRITE_REVIEW_URL = 'https://search.google.com/local/writereview?placeid=ChIJJxnb004bwYcRjatdrw-QseI';
 const TPH_FOUNDED_YEAR     = 2019; // Opening date on your Google Business Profile (Feb 2019).
 const TPH_HOUSES_BOUGHT    = 300;  // "Houses Purchased" counter (owner, Dec 2026: 300+). The page builder said 180.
@@ -436,9 +448,29 @@ function tph_form_ux( $html ) {
 	// A reassurance line right under each lead form's button.
 	$html = preg_replace(
 		'#(<form class="elementor-form"[^>]*name="Sell Your House Form".*?</form>)#s',
-		'$1<p class="tph-form-trust"><span>&#10003; Free, no-obligation offer</span><span>&#10003; No repairs or fees</span><span>&#10003; Your info stays private</span></p>',
+		'$1<p class="tph-form-trust"><span>&#10003; Free, no-obligation offer</span><span>&#10003; No repairs or fees</span><span>&#10003; Your info stays private</span></p>'
+			. '<p class="tph-form-call">Prefer to talk? <a href="tel:+18163070725">Call or text (816) 307-0725</a></p>',
 		$html
 	);
+	// Google rating right above each lead form.
+	$html = preg_replace( '#(<form class="elementor-form"[^>]*name="Sell Your House Form")#', tph_rating_badge() . '$1', $html );
+	// Real reviews and the cash-vs-listing comparison above the footer.
+	$extra = [
+		'home'            => [ 'reviews', 'compare' ],
+		'sell-your-house' => [ 'reviews', 'compare' ],
+		'how-it-works'    => [ 'compare', 'reviews' ],
+		'about-us'        => [ 'reviews' ],
+	][ tph_seo_slug() ] ?? [];
+	$block = '';
+	foreach ( $extra as $part ) {
+		$block .= 'reviews' === $part ? '<section class="tph-sec tph-sec-reviews">' . tph_reviews_section( 6 ) . '</section>' : tph_compare_section();
+	}
+	if ( $block ) {
+		$at = strpos( $html, '<div data-elementor-type="footer"' ); // The home city links are added here later, after these.
+		if ( false !== $at ) {
+			$html = substr( $html, 0, $at ) . $block . substr( $html, $at );
+		}
+	}
 	// On the home page the form is on the page: send the offer buttons there instead of loading another page.
 	if ( 'home' === tph_seo_slug() && false !== strpos( $html, 'id="get-offer"' ) ) {
 		$html = preg_replace( '#(<a class="elementor-button[^"]*") href="/sell-your-house[^"]*"#', '$1 href="#get-offer"', $html );
@@ -467,6 +499,32 @@ html{scroll-behavior:smooth}#get-offer{scroll-margin-top:16px}
 .elementor-form .elementor-field-type-submit .elementor-button{min-height:56px;font-size:18px!important;width:100%;max-width:100%;box-sizing:border-box}
 .tph-form-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:12px 0 0;font-size:14px;line-height:1.4;color:inherit;opacity:.9}
 .elementor-96 .tph-form-trust{color:#fff;opacity:1;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+/* Google rating, reviews, comparison */
+.tph-stars{color:#fbbc04;letter-spacing:1px}
+.tph-rating{display:table;margin:0 auto 14px;padding:7px 14px;border-radius:999px;background:#fff;color:#1f2933!important;font-size:15px;text-decoration:none!important;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.tph-form-call{text-align:center;margin:8px 0 0;font-size:15px}.tph-form-call a{font-weight:700;text-decoration:underline}
+.elementor-96 .tph-form-call{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}.elementor-96 .tph-form-call a{color:#fff!important}
+.tph-sec{padding:56px 20px;font-family:"Open Sans",sans-serif;color:#1f2933}
+.tph-sec h2,.tph-reviews-wrap h2{font:700 clamp(26px,3.6vw,34px)/1.25 Montserrat,sans-serif;text-align:center;margin:0 0 10px;color:#1f2933}
+.tph-sec-reviews{background:#fff}.tph-reviews-wrap{max-width:1140px;margin:0 auto}
+.tph-reviews-sum{text-align:center;font-size:17px;margin:0 0 26px}
+.tph-review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.tph-review{margin:0;padding:22px;border:1px solid #e3e8ee;border-radius:12px;background:#fafbfc;display:flex;flex-direction:column;gap:10px}
+.tph-review blockquote{margin:0;font-size:16px;line-height:1.6;color:#3e4c59;flex:1}
+.tph-review figcaption{font-weight:700;font-size:15px}.tph-review figcaption span{font-weight:400;color:#7b8794}
+.tph-reviews-more{text-align:center;margin:22px 0 0}.tph-reviews-more a{font-weight:700;color:#1f6fb2!important}
+.tph-page .tph-reviews-wrap h2{text-align:left;font-size:clamp(24px,3.5vw,30px)}.tph-page .tph-reviews-sum,.tph-page .tph-reviews-more{text-align:left}
+.tph-compare{background:#f5f7fa}.tph-compare-in{max-width:960px;margin:0 auto}
+.tph-compare-lead{text-align:center;font-size:17px;color:#3e4c59;margin:0 0 24px}
+.tph-table-scroll{overflow-x:auto}
+.tph-compare table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.tph-compare th,.tph-compare td{padding:14px 16px;border-bottom:1px solid #e3e8ee;text-align:left;vertical-align:top}
+.tph-compare thead th{background:#0f3d57;color:#fff;font-weight:700}.tph-compare thead th.tph-us{background:#ff8c00}
+.tph-compare td.tph-us{font-weight:700;color:#1d6b3a;background:#f3faf5}
+.tph-compare-cta{text-align:center;margin:26px 0 0}
+.tph-sec .tph-btn{display:inline-block;margin:0 8px 10px;padding:15px 26px;border-radius:8px;background:#ff8c00;color:#fff!important;font-weight:700;font-size:16px;text-decoration:none!important}
+.tph-sec .tph-btn-alt{background:#fff;color:#1f6fb2!important;border:2px solid #1f6fb2}
+@media (max-width:600px){.tph-review-grid .tph-review:nth-child(n+4){display:none}.tph-compare th,.tph-compare td{padding:10px;font-size:14px}.tph-sec .tph-btn{display:block;margin:0 0 10px}}
 /* Old back-to-top widget: an empty orange square over the footer text. */
 .elementor-widget-elementskit-back-to-top{display:none!important}
 /* "We buy houses" links under the footer, in the footer's colors. */
@@ -488,6 +546,47 @@ html{scroll-behavior:smooth}#get-offer{scroll-margin-top:16px}
 	},
 	20
 );
+
+function tph_stars() {
+	return '<span class="tph-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>';
+}
+
+function tph_rating_badge() {
+	return '<a class="tph-rating" href="' . esc_attr( TPH_REVIEWS_URL ) . '" target="_blank" rel="noopener">' . tph_stars()
+		. ' <strong>' . TPH_GOOGLE_RATING . '</strong> on Google &middot; ' . TPH_GOOGLE_COUNT . ' reviews</a>';
+}
+
+function tph_reviews_section( $count ) {
+	$cards = '';
+	foreach ( array_slice( TPH_SELLER_REVIEWS, 0, $count ) as $r ) {
+		$cards .= '<figure class="tph-review">' . tph_stars() . '<blockquote>' . esc_html( $r[1] ) . '</blockquote>'
+			. '<figcaption>' . esc_html( $r[0] ) . ' <span>&middot; Google review</span></figcaption></figure>';
+	}
+	return '<div class="tph-reviews-wrap"><h2>What Kansas City Sellers Say About Us</h2>'
+		. '<p class="tph-reviews-sum">' . tph_stars() . ' <strong>' . TPH_GOOGLE_RATING . ' out of 5</strong> from ' . TPH_GOOGLE_COUNT . ' Google reviews</p>'
+		. '<div class="tph-review-grid">' . $cards . '</div>'
+		. '<p class="tph-reviews-more"><a href="' . esc_attr( TPH_REVIEWS_URL ) . '" target="_blank" rel="noopener">Read all ' . TPH_GOOGLE_COUNT . ' reviews on Google &rarr;</a></p></div>';
+}
+
+function tph_compare_section() {
+	$rows = [
+		[ 'Agent commissions', 'None', 'Typically 5&ndash;6% of the price' ],
+		[ 'Repairs and cleaning', 'None. Sell as-is, leave what you don&rsquo;t want', 'Usually needed to sell or pass inspection' ],
+		[ 'Showings and open houses', 'None. One quick walkthrough', 'Many, on buyers&rsquo; schedules' ],
+		[ 'Closing costs', 'We pay standard closing costs', 'Seller usually pays a share' ],
+		[ 'Will the sale fall through?', 'Cash purchase, no loan approval', 'Buyer financing can fall through' ],
+		[ 'Closing date', 'You pick the date', 'Often 30&ndash;60+ days after an offer' ],
+	];
+	$body = '';
+	foreach ( $rows as $r ) {
+		$body .= '<tr><th scope="row">' . $r[0] . '</th><td class="tph-us">&#10003; ' . $r[1] . '</td><td>' . $r[2] . '</td></tr>';
+	}
+	return '<section class="tph-sec tph-compare"><div class="tph-compare-in"><h2>Selling to Us vs. Listing With an Agent</h2>'
+		. '<p class="tph-compare-lead">A cash sale isn&rsquo;t right for every house. Here&rsquo;s the honest comparison, so you can choose what works for you.</p>'
+		. '<div class="tph-table-scroll"><table><thead><tr><th></th><th class="tph-us">Turning Point Homes</th><th>Listing with an agent</th></tr></thead><tbody>' . $body . '</tbody></table></div>'
+		. '<p class="tph-compare-cta"><a class="tph-btn" href="' . esc_attr( 'home' === tph_seo_slug() ? '#get-offer' : home_url( '/sell-your-house/' ) ) . '">Get My Free Cash Offer</a>'
+		. ' <a class="tph-btn tph-btn-alt" href="tel:+18163070725">Call or Text (816) 307-0725</a></p></div></section>';
+}
 
 // Replace areaServed in the business schema with the whole metro (TPH_AREA_SERVED).
 function tph_seo_area_served( $m ) {
@@ -546,8 +645,7 @@ function tph_seo_page_html( $atts ) {
 	$cta  = '<div class="tph-cta-box"><p><strong>Get your free, no-obligation cash offer.</strong> No repairs, no fees, no pressure.</p>'
 		. '<a class="tph-btn" href="' . esc_attr( home_url( '/sell-your-house/' ) ) . '">Get My Cash Offer</a> '
 		. '<a class="tph-btn tph-btn-alt" href="tel:+18163070725">Call or Text (816) 307-0725</a></div>';
-	$reviews = '<p class="tph-reviews">Rated <strong>4.9 out of 5</strong> by sellers and partners on Google. '
-		. '<a href="' . esc_attr( TPH_REVIEWS_URL ) . '" target="_blank" rel="noopener">Read our Google reviews</a></p>';
+	$reviews = tph_reviews_section( 3 );
 	$html = str_replace( [ '{{CTA}}', '{{REVIEWS}}' ], [ $cta, $reviews ], $html );
 	return tph_seo_page_css() . '<div class="tph-page">' . $html . '</div>';
 }
