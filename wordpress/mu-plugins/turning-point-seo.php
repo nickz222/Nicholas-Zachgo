@@ -160,6 +160,11 @@ const TPH_FOUNDED_YEAR     = 2019; // Opening date on your Google Business Profi
 // Fixes applied on every page: typo, brand name, founder photo alt text, and a Dallas, TX
 // address left in the Terms of Use template (Google sees conflicting addresses for the business).
 const TPH_COPY_FIXES = [
+	// Form consent links: one was missing a slash ("https:/"), one had a line break inside the URL.
+	'href="https:/investturningpoint.com/terms-of-use/"' => 'href="https://investturningpoint.com/terms-of-use/"',
+	"privacy-policy/\n\""                   => 'privacy-policy/"',
+	// Privacy policy linked to a copy hosted on resimpliwebsites.com; send it to this site's own page.
+	'https://resimpliwebsites.com/turningpointhomes/privacy-policy/' => 'https://investturningpoint.com/privacy-policy/',
 	'>How We WOrk<'                         => '>How We Work<',
 	'>Why Choose Turning Point Investment?<' => '>Why Choose Turning Point Homes?<',
 	'alt="Nicolas Zachgo"'                  => 'alt="Nicholas Zachgo, founder of Turning Point Homes"',
@@ -171,6 +176,27 @@ const TPH_COPY_FIXES = [
 ];
 
 // Image shown when a page is shared (Facebook, iMessage, LinkedIn).
+/*
+ * Speed. On a mid-range phone the pages took 8-12 s to show their main content (Google's
+ * "good" is under 2.5 s). The big top photo is a CSS background, found late and sent at full
+ * size to phones. Per page: the Elementor section id of the top photo and its upload path.
+ * Phones get an 800 px copy from tph-assets/ (about a quarter of the size).
+ */
+const TPH_HEROES = [
+	'home'            => [ '3ce52ad5', '2025/11/Turning-Point-Hero-Image.webp' ],
+	'how-it-works'    => [ '332cd7f5', '2025/11/Turning-Point-Homes.webp' ],
+	'about-us'        => [ '7aafd5cd', '2025/11/Turning-Point-home.webp' ],
+	'faqs'            => [ '3d9c13f0', '2025/11/Hero-Image-1.webp' ],
+	'sell-your-house' => [ '2eec3e00', '2025/11/mansion.webp' ],
+];
+// Other big background photos that get the phone-size copy too (section id => upload path).
+const TPH_MOBILE_BACKGROUNDS = [
+	'46d14f8f' => '2025/11/Invest-Turning-Point.webp',
+	'c6c939a'  => '2025/11/Modern-House.webp',
+];
+// Google Fonts: the theme asked for all 18 styles of two fonts; the site uses these.
+const TPH_FONT_FAMILIES = 'Montserrat%3A400%2C500%2C600%2C700%7COpen+Sans%3A400%2C400italic%2C500%2C600%2C700';
+
 const TPH_SHARE_IMAGE = '/wp-content/uploads/2025/11/Turning-point-investment.webp';
 
 function tph_seo_slug() {
@@ -307,6 +333,9 @@ function tph_seo_fix_html( $html ) {
 		$html = preg_replace( '#</title>#i', "</title>\n" . '<meta name="description" content="' . esc_attr( $page['desc'] ) . '">', $html, 1 );
 	}
 
+	// Only download the font weights the site uses.
+	$html = preg_replace( '#(fonts\.googleapis\.com/css\?family=)Montserrat%3A[^&\'"]*#', '${1}' . TPH_FONT_FAMILIES, $html );
+
 	$html = preg_replace_callback( '#(<script type="application/ld\+json"[^>]*>)(.*?)(</script>)#s', 'tph_seo_area_served', $html );
 
 	return strtr( $html, TPH_COPY_FIXES );
@@ -408,4 +437,46 @@ add_action(
 			. '<strong>We buy houses:</strong> ' . implode( ' &middot; ', $links ) . '</nav>';
 	},
 	5
+);
+
+/* 6. Speed: top photo first, phone-size backgrounds, no emoji script ----- */
+
+remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+remove_action( 'wp_print_styles', 'print_emoji_styles' );
+remove_action( 'wp_head', 'wp_generator' ); // Don't advertise the (outdated) WordPress version.
+
+function tph_mobile_image_url( $upload_path ) {
+	return WPMU_PLUGIN_URL . '/tph-assets/' . preg_replace( '#\.\w+$#', '', basename( $upload_path ) ) . '-mobile.webp';
+}
+
+add_action( 'wp_head', 'tph_seo_speed_head', 1 );
+
+function tph_seo_speed_head() {
+	$hero = TPH_HEROES[ tph_seo_slug() ] ?? null;
+	if ( $hero ) {
+		echo '<link rel="preload" as="image" fetchpriority="high" media="(min-width: 768px)" href="' . esc_attr( home_url( '/wp-content/uploads/' . $hero[1] ) ) . '">' . "\n";
+		echo '<link rel="preload" as="image" fetchpriority="high" media="(max-width: 767px)" href="' . esc_attr( tph_mobile_image_url( $hero[1] ) ) . '">' . "\n";
+	}
+	$css = '';
+	foreach ( array_merge( array_column( TPH_HEROES, 1, 0 ), TPH_MOBILE_BACKGROUNDS ) as $id => $path ) {
+		$css .= '.elementor-element-' . $id . ':not(.elementor-motion-effects-element-type-background),'
+			. '.elementor-element-' . $id . '>.elementor-motion-effects-container>.elementor-motion-effects-layer'
+			. '{background-image:url("' . esc_attr( tph_mobile_image_url( $path ) ) . '")!important}';
+	}
+	echo '<style id="tph-mobile-bg">@media (max-width:767px){' . $css . "}</style>\n";
+}
+
+/* 7. Phones: a call / offer bar fixed to the bottom of the screen -------- */
+
+// Most sellers find you on a phone, and the header has no call button there.
+add_action(
+	'wp_footer',
+	function () {
+		echo '<div class="tph-callbar"><a href="tel:+18163070725">Call or Text</a>'
+			. '<a class="tph-callbar-offer" href="' . esc_attr( home_url( '/sell-your-house/' ) ) . '">Get Cash Offer</a></div>'
+			. '<style>.tph-callbar{display:none}@media (max-width:767px){.tph-callbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:9999;box-shadow:0 -2px 8px rgba(0,0,0,.15)}'
+			. '.tph-callbar a{flex:1;text-align:center;padding:14px 8px;font:700 17px/1.2 "Open Sans",sans-serif;color:#fff!important;background:#1f6fb2;text-decoration:none}'
+			. '.tph-callbar a.tph-callbar-offer{background:#ff8c00}body{padding-bottom:52px}.elementor-widget-elementskit-back-to-top{bottom:60px!important}}</style>';
+	},
+	6
 );

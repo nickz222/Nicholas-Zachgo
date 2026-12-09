@@ -1,6 +1,8 @@
 <?php
 // Run: php tests/seo-plugin.test.php [dir-with-saved-pages]  (stubs the WordPress functions the plugin uses)
 define( 'ABSPATH', __DIR__ );
+define( 'WPMU_PLUGIN_URL', 'https://investturningpoint.com/wp-content/mu-plugins' );
+function remove_action( ...$a ) { $GLOBALS['removed'][] = $a[1]; }
 $GLOBALS['hooks'] = [];
 $GLOBALS['slug']  = 'home';
 function add_action( $h, $cb, $p = 10 ) { $GLOBALS['hooks'][ $h ][] = $cb; }
@@ -85,6 +87,8 @@ foreach ( TPH_SEO_PAGES as $slug => $p ) {
 check( 'unknown slug renders nothing', '' === tph_seo_page_html( [ 'slug' => '../../etc/passwd' ] ) );
 ob_start(); $GLOBALS['hooks']['wp_footer'][0](); $f = ob_get_clean();
 check( 'footer links to every footer page', count( TPH_FOOTER_LINKS ) === substr_count( $f, '<a href=' ) );
+ob_start(); $GLOBALS['hooks']['wp_footer'][1](); $cb = ob_get_clean();
+check( 'phone call bar has tel link and offer link', false !== strpos( $cb, 'href="tel:+18163070725"' ) && false !== strpos( $cb, '/sell-your-house/' ) && false !== strpos( $cb, 'max-width:767px' ) );
 foreach ( array_keys( TPH_FOOTER_LINKS ) as $fl ) { check( "footer link $fl is a real page", isset( TPH_SEO_PAGES[ $fl ] ) ); }
 $biz = '<script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Turning Point Homes","areaServed":[{"@type":"City","name":"Independence, MO"}]}</script>';
 $a = tph_seo_fix_html( $biz );
@@ -96,6 +100,20 @@ $GLOBALS['slug'] = 'home';
 $y = tph_seo_fix_html( '<span class="elementor-counter-number" data-to-value="15" data-from-value="0">0</span>' );
 $expect = (int) gmdate( 'Y' ) - 2019 - ( (int) gmdate( 'n' ) < 2 ? 1 : 0 );
 check( "years counter shows $expect, not 15", false !== strpos( $y, '>' . $expect . '</span>' ) );
+
+// Speed.
+check( 'emoji script and generator tag removed', in_array( 'print_emoji_detection_script', $GLOBALS['removed'], true ) && in_array( 'wp_generator', $GLOBALS['removed'], true ) );
+foreach ( array_merge( array_column( TPH_HEROES, 1 ), TPH_MOBILE_BACKGROUNDS ) as $path ) {
+	$file = __DIR__ . '/../wordpress/mu-plugins/tph-assets/' . preg_replace( '#\.\w+$#', '', basename( $path ) ) . '-mobile.webp';
+	check( "phone image exists for $path", is_readable( $file ) && filesize( $file ) < 130000 );
+}
+$GLOBALS['slug'] = 'home';
+ob_start(); tph_seo_speed_head(); $sp = ob_get_clean();
+check( 'home preloads its top photo for desktop and phone', 2 === substr_count( $sp, 'rel="preload" as="image" fetchpriority="high"' ) && false !== strpos( $sp, 'Turning-Point-Hero-Image-mobile.webp' ) );
+check( 'phone background CSS covers every big photo', count( TPH_HEROES ) + count( TPH_MOBILE_BACKGROUNDS ) === substr_count( $sp, ':not(.elementor-motion-effects-element-type-background)' ) );
+$GLOBALS['slug'] = 'terms-of-use';
+ob_start(); tph_seo_speed_head(); $sp = ob_get_clean();
+check( 'pages without a top photo get no preload', false === strpos( $sp, 'preload' ) );
 
 // Against real saved pages, when given.
 $dir = $argv[1] ?? '';
@@ -114,6 +132,8 @@ if ( $dir && is_dir( $dir ) ) {
 		}
 		check( "live $slug: no counters stuck at 0", ! preg_match( '#data-to-value="[1-9]\d*"[^>]*>0</span>#', $out ) );
 		if ( preg_match( '#"@type":"LocalBusiness".*?"areaServed":\[(.*?)\]#s', $out, $ls ) ) { check( "live $slug: schema lists Kansas side", false !== strpos( $ls[1], 'Overland Park, KS' ) && false === strpos( $ls[1], 'Buckner' ) ); }
+		check( "live $slug: fonts trimmed to used weights", false === strpos( $out, '900italic' ) && false !== strpos( $out, TPH_FONT_FAMILIES ) );
+		check( "live $slug: consent links fixed", false === strpos( $out, '"https:/investturningpoint' ) && false === strpos( $out, "privacy-policy/\n" ) );
 		check( "live $slug: typo fixed", false === strpos( $out, 'How We WOrk' ) && false === strpos( $out, 'Turning Point Investment?' ) );
 	}
 }
