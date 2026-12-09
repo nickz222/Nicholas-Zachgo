@@ -110,6 +110,10 @@ const TPH_COPY_FIXES = [
 	'>Why Choose Turning Point Investment?<' => '>Why Choose Turning Point Homes?<',
 	'alt="Nicolas Zachgo"'                  => 'alt="Nicholas Zachgo, founder of Turning Point Homes"',
 	'6500 Greenville Avenue, Suite 400 Dallas, TX 75206' => '25209 E Blue Mills Rd, Independence, MO 64058',
+	// Terms of Use: governing law and court venue moved from Texas to Missouri (owner's request, Dec 2026).
+	'The laws of the State of Texas'        => 'The laws of the State of Missouri',
+	'Dallas County, Texas'                  => 'Jackson County, Missouri',
+	'Secretary of State of Texas'           => 'Secretary of State of Missouri',
 ];
 
 // Image shown when a page is shared (Facebook, iMessage, LinkedIn).

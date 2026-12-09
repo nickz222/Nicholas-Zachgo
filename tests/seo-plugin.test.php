@@ -95,6 +95,7 @@ if ( $dir && is_dir( $dir ) ) {
 	$GLOBALS['slug'] = 'terms-of-use';
 	$out = tph_seo_fix_html( file_get_contents( "$dir/pg_terms-of-use.html" ) );
 	check( 'live terms: Dallas address replaced', false === strpos( $out, 'Greenville Avenue' ) && false !== strpos( $out, '25209 E Blue Mills Rd, Independence, MO 64058' ) );
+	check( 'live terms: no Texas or Dallas left', ! preg_match( '/Texas|Dallas/', $out ) && 2 === substr_count( $out, 'Jackson County, Missouri' ) && false !== strpos( $out, 'laws of the State of Missouri' ) );
 	foreach ( [ 'home', 'sell-your-house', 'about-us', 'contact-us', 'faqs', 'how-it-works' ] as $slug ) {
 		$GLOBALS['slug'] = $slug;
 		$out = tph_seo_fix_html( file_get_contents( "$dir/pg_$slug.html" ) );
