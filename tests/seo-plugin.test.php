@@ -60,7 +60,7 @@ $GLOBALS['slug'] = 'sell-your-house';
 $out = tph_seo_fix_html( '<h1 class="x">Sell Your House</h1><h2 class="x">Sell Your House</h2>' );
 check( 'H1 replaced, H2 with same text untouched', '<h1 class="x">' . TPH_SEO_PAGES['sell-your-house']['h1'][1] . '</h1><h2 class="x">Sell Your House</h2>' === $out );
 $c = tph_seo_fix_html( '<span class="elementor-counter-number" data-duration="2000" data-to-value="180" data-from-value="0">0</span>' );
-check( 'counter prints real number', false !== strpos( $c, '>180</span>' ) );
+check( 'counter prints real number (180 updated to 300)', false !== strpos( $c, '>300</span>' ) );
 
 // Page creation.
 $GLOBALS['existing'] = [ 'stop-foreclosure-kansas-city' => 7 ];
@@ -127,10 +127,12 @@ check( 'spam: email typed in phone box refused', 'phone' === tph_spam_reason( $l
 check( 'spam: short foreign number refused', 'phone' === tph_spam_reason( $lead( '89490928', 'a@b.net', 'hi' ) ) );
 check( 'spam: links refused', 'link' === tph_spam_reason( $lead( '8165550142', 'a@b.net', 'Get 50% OFF: https://example.shop' ) ) );
 check( 'spam: fake @investturningpoint.com sender refused', 'own-domain' === tph_spam_reason( $lead( '8165550142', 'sadie@investturningpoint.com', 'bags' ) ) );
+check( 'spam: posted without the page open 3 s refused', 'too-fast' === tph_spam_reason( $lead( '8165550142', 'a@b.net', 'x' ), '', '' ) && 'too-fast' === tph_spam_reason( $lead( '8165550142', 'a@b.net', 'x' ), '', '1' ) );
+check( 'spam: real visitor after 40 s passes', '' === tph_spam_reason( $lead( '8165550142', 'a@b.net', 'x' ), '', '40' ) );
 check( 'spam: hidden box filled refused', 'honeypot' === tph_spam_reason( $lead( '8165550142', 'a@b.net', 'x' ), 'http://bot' ) );
 $vh = end( $GLOBALS['hooks']['elementor_pro/forms/validation'] );
 $ah = new class { public $errors = []; function add_error( $f, $m ) { $this->errors[ $f ] = $m; } };
-$_POST = [];
+$_POST = [ 'tph_t' => '30' ];
 $vh( new class( $lead ) { private $l; function __construct( $l ) { $this->l = $l; } function get( $k ) { return ( $this->l )( '555', 'a@b.net', 'x' ); } }, $ah );
 check( 'spam: bad phone error shows on the Phone box', isset( $ah->errors['email'] ) && false !== strpos( $ah->errors['email'], '10-digit' ) );
 $ah->errors = [];
@@ -188,6 +190,20 @@ if ( $dir && is_dir( $dir ) ) {
 		}
 		if ( false !== strpos( $out, '<form class="elementor-form"' ) ) {
 			check( "live $slug: lead form has the hidden spam box", substr_count( $out, '<form class="elementor-form"' ) === substr_count( $out, 'name="tph_website"' ) );
+		}
+		check( "live $slug: counters don't count up, sliders don't autoplay", ! preg_match( '#data-to-value="(\d+)"[^>]*data-from-value="(?!\1")\d+"#', $out ) && false === strpos( $out, '&quot;autoplay&quot;:true' ) );
+		if ( 'home' === $slug ) {
+			check( 'live home: 300+ houses purchased', false !== strpos( $out, 'data-to-value="300"' ) && false === strpos( $out, 'data-to-value="180"' ) && false !== strpos( $out, '>300</span>' ) );
+		}
+		check( "live $slug: no loading screen or slide-ins", false === strpos( $out, '<e-page-transition' ) && false === strpos( $out, 'page-transitions.min.js' ) && false === strpos( $out, 'elementor-invisible' ) && ! preg_match( '#&quot;_?animation&quot;:&quot;fadeIn#', $out ) && false === strpos( $out, "id='e-animation-fadeIn" ) );
+		$foot = substr( $out, strpos( $out, 'data-elementor-type="footer"' ) );
+		check( "live $slug: footer titles are not H2s, text kept", false === strpos( $foot, '<h2' ) && false !== strpos( $foot, '>Quick Links</p>' ) );
+		if ( false !== strpos( $out, '<form class="elementor-form"' ) ) {
+			check( "live $slug: every lead form has the timer", substr_count( $out, '<form class="elementor-form"' ) === substr_count( $out, 'name="tph_t"' ) );
+		}
+		if ( 'home' === $slug ) {
+			check( 'live home: area links block before the footer', false !== strpos( $out, 'We Buy Houses Across the Kansas City Metro</h2>' ) && strpos( $out, 'tph-home-areas' ) < strpos( $out, 'data-elementor-type="footer"' ) && 7 === preg_match_all( '#href="https://investturningpoint.com/we-buy-houses-[^"]+"#', substr( $out, strpos( $out, 'tph-home-areas' ), 3000 ) ) );
+			check( 'live home: old-name alt text fixed', false === stripos( $out, 'alt="Turning point investment"' ) );
 		}
 		check( "live $slug: logo says Homes", false === strpos( $out, 'uploads/2024/09/Turning-1' ) && false === strpos( $out, 'removebg-preview' ) && false !== strpos( $out, 'tph-assets/turning-point-homes-logo.png' ) );
 		check( "live $slug: typo fixed", false === strpos( $out, 'How We WOrk' ) && false === strpos( $out, 'Turning Point Investment?' ) );

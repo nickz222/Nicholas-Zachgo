@@ -156,10 +156,14 @@ const TPH_AREA_SERVED = [
 const TPH_REVIEWS_URL      = 'https://maps.google.com/maps?cid=16334995720490560397';
 const TPH_WRITE_REVIEW_URL = 'https://search.google.com/local/writereview?placeid=ChIJJxnb004bwYcRjatdrw-QseI';
 const TPH_FOUNDED_YEAR     = 2019; // Opening date on your Google Business Profile (Feb 2019).
+const TPH_HOUSES_BOUGHT    = 300;  // "Houses Purchased" counter (owner, Dec 2026: 300+). The page builder said 180.
 
 // Fixes applied on every page: typo, brand name, founder photo alt text, and a Dallas, TX
 // address left in the Terms of Use template (Google sees conflicting addresses for the business).
 const TPH_COPY_FIXES = [
+	// Image descriptions (Google Images reads these) still used the old name.
+	'alt="Turning point investment"'               => 'alt="Kansas City house bought for cash by Turning Point Homes"',
+	'alt="House sold to Turning Point Investment"' => 'alt="House sold for cash to Turning Point Homes in Kansas City"',
 	// Form consent links: one was missing a slash ("https:/"), one had a line break inside the URL.
 	'href="https:/investturningpoint.com/terms-of-use/"' => 'href="https://investturningpoint.com/terms-of-use/"',
 	"privacy-policy/\n\""                   => 'privacy-policy/"',
@@ -320,6 +324,7 @@ function tph_seo_fix_html( $html ) {
 	// Profile). Show the real number of full years so the site matches Google.
 	$years = (int) gmdate( 'Y' ) - TPH_FOUNDED_YEAR - ( (int) gmdate( 'n' ) < 2 ? 1 : 0 );
 	$html  = str_replace( 'data-to-value="15"', 'data-to-value="' . $years . '"', $html );
+	$html  = str_replace( 'data-to-value="180"', 'data-to-value="' . TPH_HOUSES_BOUGHT . '"', $html );
 
 	// Elementor counters print "0" and count up with JavaScript, so Google reads
 	// "0+ Houses Purchased". Print the real number; the animation still runs.
@@ -354,6 +359,11 @@ function tph_seo_fix_html( $html ) {
 	$html = preg_replace( '#<p>10\.7 Notice Regarding Electronic Commercial Service for California Users.*?</p>\s*#s', '', $html );
 
 	$html = tph_add_honeypot( $html );
+	$html = tph_no_entrance_effects( $html );
+	$html = tph_footer_headings( $html );
+	if ( 'home' === tph_seo_slug() ) {
+		$html = tph_home_areas_block( $html );
+	}
 
 	// Only download the font weights the site uses.
 	$html = preg_replace( '#(fonts\.googleapis\.com/css\?family=)Montserrat%3A[^&\'"]*#', '${1}' . TPH_FONT_FAMILIES, $html );
@@ -628,13 +638,29 @@ add_filter(
 // - the hidden "website" box is filled (people can't see it; bots fill every box),
 // - the phone isn't a 10-digit US number (bots type emails or foreign numbers there),
 // - the email is @investturningpoint.com (bots fake your own domain), or
-// - any answer contains a web link.
+// - any answer contains a web link, or
+// - it arrives without the page having been open at least 3 seconds (see TPH_TIMER).
 // Every real seller in the sheet passes these checks.
 const TPH_HONEYPOT = 'tph_website';
+// Seconds the visitor has been on the page, filled in by the browser. Bots that post straight
+// to the form handler never load the page, so it arrives empty; people take well over 3 s.
+const TPH_TIMER = 'tph_t';
 
-function tph_spam_reason( array $fields, $honeypot = '' ) {
+add_action(
+	'wp_footer',
+	function () {
+		echo '<script>(function(){var s=Date.now();setInterval(function(){var t=Math.floor((Date.now()-s)/1000);'
+			. 'document.querySelectorAll(\'input[name="' . TPH_TIMER . '"]\').forEach(function(i){i.value=t;});},1000);})();</script>';
+	},
+	7
+);
+
+function tph_spam_reason( array $fields, $honeypot = '', $seconds = null ) {
 	if ( '' !== trim( (string) $honeypot ) ) {
 		return 'honeypot';
+	}
+	if ( null !== $seconds && ( ! is_numeric( $seconds ) || (int) $seconds < 3 ) ) {
+		return 'too-fast';
 	}
 	foreach ( $fields as $id => $f ) {
 		$label = strtolower( trim( (string) ( $f['title'] ?? $id ) ) );
@@ -662,7 +688,8 @@ add_action(
 	'elementor_pro/forms/validation',
 	function ( $record, $ajax_handler ) {
 		$fields = (array) $record->get( 'fields' );
-		$reason = tph_spam_reason( $fields, wp_unslash( $_POST[ TPH_HONEYPOT ] ?? '' ) ); // phpcs:ignore WordPress.Security
+		// phpcs:ignore WordPress.Security
+		$reason = tph_spam_reason( $fields, wp_unslash( $_POST[ TPH_HONEYPOT ] ?? '' ), wp_unslash( $_POST[ TPH_TIMER ] ?? '' ) );
 		if ( '' === $reason ) {
 			return;
 		}
@@ -688,7 +715,60 @@ function tph_add_honeypot( $html ) {
 	return preg_replace(
 		'#(<form class="elementor-form"[^>]*>)#',
 		'${1}<div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">'
-			. '<label>Website<input type="text" name="' . TPH_HONEYPOT . '" tabindex="-1" autocomplete="off" value=""></label></div>',
+			. '<label>Website<input type="text" name="' . TPH_HONEYPOT . '" tabindex="-1" autocomplete="off" value=""></label>'
+			. '<input type="hidden" name="' . TPH_TIMER . '" value=""></div>',
 		$html
 	);
+}
+
+/* 11. No loading screen, no slide-in effects -------------------------------- */
+
+// The site showed a full-screen loading animation on every page until everything had
+// downloaded, and ~50 photos/headings started invisible and slid in when scrolled to.
+// Both delay what Google measures (Largest Contentful Paint), and hidden content waits
+// for JavaScript. Everything now shows immediately; hover effects are untouched.
+function tph_no_entrance_effects( $html ) {
+	$html = preg_replace( '#<e-page-transition\b.*?</e-page-transition>\s*#s', '', $html );
+	$html = preg_replace( '#<script[^>]*id="page-transitions-js"[^>]*></script>\s*#', '', $html );
+	$html = preg_replace( '#&quot;(_?animation)&quot;:&quot;(?:fadeIn|slideIn|zoomIn|bounceIn|rotateIn|lightSpeedIn|rollIn)\w*&quot;#', '&quot;$1&quot;:&quot;none&quot;', $html );
+	$html = preg_replace( '#(class="[^"]*?)\s*\belementor-invisible\b#', '$1', $html );
+	// Counters start at their final number instead of counting up from 0.
+	$html = preg_replace( '#(<span class="elementor-counter-number"[^>]*data-to-value="(\d+)"[^>]*data-from-value=")\d+(")#', '${1}${2}${3}', $html );
+	// Review sliders stay put until the visitor swipes or taps the dots.
+	$html = str_replace( '&quot;autoplay&quot;:true', '&quot;autoplay&quot;:false', $html );
+	return preg_replace( "#<link rel='stylesheet' id='e-animation-(?:fadeIn|slideIn|zoomIn|bounceIn)\w*-css'[^>]*>\s*#", '', $html );
+}
+
+/* 12. Footer titles aren't page headings ------------------------------------ */
+
+// "Quick Links", "Contact Us" and "Have a house you want to sell?" were H2 headings on every
+// page, so each page's outline ended with the same three unrelated headings. Same look, plain text.
+function tph_footer_headings( $html ) {
+	$at = strpos( $html, 'data-elementor-type="footer"' );
+	if ( false === $at ) {
+		return $html;
+	}
+	$foot = preg_replace( '#<h2 class="elementor-heading-title([^"]*)">(.*?)</h2>#s', '<p class="elementor-heading-title$1">$2</p>', substr( $html, $at ) );
+	return substr( $html, 0, $at ) . $foot;
+}
+
+/* 13. Home page: links to every area page ------------------------------------ */
+
+function tph_home_areas_block( $html ) {
+	$at = strpos( $html, '<div data-elementor-type="footer"' );
+	if ( false === $at ) {
+		return $html;
+	}
+	$links = [];
+	foreach ( TPH_FOOTER_LINKS as $slug => $label ) {
+		if ( 0 === strpos( $slug, 'we-buy-houses-' ) ) {
+			$links[] = '<a href="' . esc_attr( home_url( '/' . $slug . '/' ) ) . '">' . esc_html( $label ) . '</a>';
+		}
+	}
+	$block = '<section class="tph-home-areas" style="background:#f5f7fa;padding:48px 20px;text-align:center"><div style="max-width:860px;margin:0 auto">'
+		. '<h2 style="font:700 clamp(24px,3.5vw,32px)/1.25 Montserrat,sans-serif;margin:0 0 12px;color:#1f2933">We Buy Houses Across the Kansas City Metro</h2>'
+		. '<p style="font-size:18px;line-height:1.6;color:#3e4c59;margin:0 0 12px">Missouri or Kansas, any condition, any situation. Turning Point Homes has bought ' . TPH_HOUSES_BOUGHT . '+ houses for cash across greater Kansas City since 2019, from Jackson, Clay, Platte and Cass counties to Wyandotte and Johnson counties.</p>'
+		. '<p style="font-size:17px;line-height:1.9;margin:0">' . implode( ' &middot; ', $links ) . ' &middot; <a href="' . esc_attr( home_url( '/areas-we-serve/' ) ) . '">See every area we serve</a></p>'
+		. '</div></section>';
+	return substr( $html, 0, $at ) . $block . substr( $html, $at );
 }
