@@ -203,7 +203,13 @@ const TPH_FONT_FAMILIES = 'Montserrat%3A400%2C500%2C600%2C700%7COpen+Sans%3A400%
 
 const TPH_SHARE_IMAGE = '/wp-content/uploads/2025/11/Turning-point-investment.webp';
 
+// The slug is read once, at template_redirect (see the output buffer below): by the time the
+// buffer is flushed, Elementor templates have reset the main query, so is_front_page() and
+// get_queried_object() no longer describe the page being served.
 function tph_seo_slug() {
+	if ( isset( $GLOBALS['tph_seo_slug'] ) ) {
+		return $GLOBALS['tph_seo_slug'];
+	}
 	if ( is_front_page() ) {
 		return 'home';
 	}
@@ -215,6 +221,16 @@ function tph_seo_page() {
 	$slug = tph_seo_slug();
 	return TPH_SEO_PAGES[ $slug ] ?? null;
 }
+
+// The pages this plugin creates carry their own styled H1; the Hello Elementor theme
+// would print the page title as a second H1 above it.
+add_filter(
+	'hello_elementor_page_title',
+	function ( $show ) {
+		$page = tph_seo_page();
+		return ( $page && ! empty( $page['create'] ) ) ? false : $show;
+	}
+);
 
 /* 1. Page titles ----------------------------------------------------- */
 
@@ -302,6 +318,7 @@ add_action(
 	'template_redirect',
 	function () {
 		if ( ! is_admin() && ! wp_doing_ajax() ) {
+			$GLOBALS['tph_seo_slug'] = tph_seo_slug();
 			ob_start( 'tph_seo_fix_html' );
 		}
 	},
@@ -312,9 +329,11 @@ function tph_seo_fix_html( $html ) {
 	$page = tph_seo_page();
 	if ( $page && ! empty( $page['h1'] ) ) {
 		list( $old, $new ) = $page['h1'];
+		// The banner title is an <h2> in Elementor; turning-point-leads.php promotes it to <h1>
+		// after this runs (its buffer wraps this one). Make it the <h1> here, with the new text.
 		$html = preg_replace(
-			'#(<h1\b[^>]*>)\s*' . preg_quote( $old, '#' ) . '\s*(</h1>)#',
-			'${1}' . $new . '${2}',
+			'#<h([12])\b([^>]*)>\s*' . preg_quote( $old, '#' ) . '\s*</h\1>#',
+			'<h1${2}>' . $new . '</h1>',
 			$html,
 			1
 		);
@@ -334,8 +353,14 @@ function tph_seo_fix_html( $html ) {
 		$html
 	);
 
-	if ( $page && ! empty( $page['create'] ) && false === stripos( $html, '<meta name="description"' ) ) {
-		$html = preg_replace( '#</title>#i', "</title>\n" . '<meta name="description" content="' . esc_attr( $page['desc'] ) . '">', $html, 1 );
+	// turning-point-leads.php prints older descriptions for the original pages: use these instead.
+	if ( $page && ! empty( $page['desc'] ) ) {
+		$tag = '<meta name="description" content="' . esc_attr( $page['desc'] ) . '">';
+		if ( false !== stripos( $html, '<meta name="description"' ) ) {
+			$html = preg_replace( '#<meta name="description" content="[^"]*"\s*/?>#i', $tag, $html, 1 );
+		} else {
+			$html = preg_replace( '#</title>#i', "</title>\n" . $tag, $html, 1 );
+		}
 	}
 
 	// Logo said "Turning Point Investments"; the business is Turning Point Homes everywhere
@@ -466,10 +491,11 @@ function tph_seo_page_css() {
 .tph-page h3{font-size:20px;margin:24px 0 8px}
 .tph-page .tph-lead{font-size:20px;color:#3e4c59}
 .tph-page ul,.tph-page ol{padding-left:24px}.tph-page li{margin-bottom:8px}
-.tph-cta-box{background:#f0f7f3;border:1px solid #cfe6d8;border-radius:12px;padding:20px 24px;margin:24px 0}
+.tph-cta-box{background:#eef6fc;border:1px solid #c9e2f4;border-radius:12px;padding:20px 24px;margin:24px 0}
 .tph-cta-box p{margin:0 0 14px}
-.tph-btn{display:inline-block;margin:0 10px 10px 0;padding:14px 26px;border-radius:8px;background:#2f855a;color:#fff!important;font-weight:700;text-decoration:none}
-.tph-btn-alt{background:#fff;color:#2f855a!important;border:2px solid #2f855a}
+.tph-btn{display:inline-block;margin:0 10px 10px 0;padding:14px 26px;border-radius:8px;background:#ff8c00;color:#fff!important;font-weight:700;text-decoration:none!important;white-space:nowrap}
+.tph-btn-alt{background:#fff;color:#1f6fb2!important;border:2px solid #1f6fb2}
+@media (max-width:600px){.tph-btn{display:block;text-align:center;margin:0 0 10px;padding:14px 12px;font-size:17px}}
 .tph-reviews{font-size:16px;color:#52606d}
 .tph-page table{width:100%;border-collapse:collapse;font-size:16px;margin:16px 0}
 .tph-page th,.tph-page td{border:1px solid #e4e7eb;padding:10px;text-align:left;vertical-align:top}
@@ -580,6 +606,7 @@ function tph_find_element( array $elements, $id ) {
 
 function tph_home_form_html() {
 	if ( ! class_exists( '\Elementor\Plugin' ) || ! class_exists( '\ElementorPro\Plugin' ) ) {
+		$GLOBALS['tph_home_form_why'] = 'Elementor Pro not loaded';
 		return '';
 	}
 	try {
@@ -588,12 +615,24 @@ function tph_home_form_html() {
 		$data      = $doc ? tph_find_element( $doc->get_elements_data(), TPH_FORM_WIDGET_ID ) : null;
 		$widget    = $data ? $elementor->elements_manager->create_element_instance( $data ) : null;
 		if ( ! $widget ) {
+			$GLOBALS['tph_home_form_why'] = $doc ? ( $data ? 'widget not created' : 'form widget not found' ) : 'form page not found';
 			return '';
 		}
+		// Widgets read the "current document" while printing; outside a page render there is none.
+		$elementor->documents->switch_to_document( $doc );
 		ob_start();
-		$widget->print_element();
-		$form = ob_get_clean();
+		try {
+			$widget->print_element();
+		} finally {
+			$form = ob_get_clean();
+			$elementor->documents->restore_document();
+		}
 	} catch ( \Throwable $e ) {
+		$GLOBALS['tph_home_form_why'] = 'error: ' . substr( $e->getMessage(), 0, 120 );
+		return '';
+	}
+	if ( false === strpos( $form, '<form' ) ) {
+		$GLOBALS['tph_home_form_why'] = 'widget printed no form';
 		return '';
 	}
 	return tph_home_form_wrap( $form );
@@ -620,7 +659,9 @@ function tph_insert_home_form( $html ) {
 	$form = $GLOBALS['tph_home_form'] ?? '';
 	$hero = strpos( $html, 'elementor-top-section elementor-element elementor-element-' . TPH_HOME_HERO_ID . ' ' );
 	if ( '' === $form || false === $hero ) {
-		return $html;
+		// Leave a note in the page source saying why the form is missing.
+		$why = '' === $form ? ( $GLOBALS['tph_home_form_why'] ?? 'not rendered' ) : 'hero section not found';
+		return str_replace( '</body>', '<!-- tph home form: ' . esc_html( $why ) . " -->\n</body>", $html );
 	}
 	$next = strpos( $html, '<section class="elementor-section elementor-top-section', $hero );
 	return false === $next ? $html : substr( $html, 0, $next ) . $form . substr( $html, $next );
