@@ -712,6 +712,7 @@ form .tph-opt:hover{border-color:#ff8c00!important}
 .tph-step-nav{display:flex;flex-direction:column;align-items:stretch;gap:8px}
 form .tph-step-nav .tph-next{min-height:56px;width:100%;border:0;border-radius:6px;background:#d35f00;color:#fff;font:700 18px/1.2 "Open Sans",sans-serif;cursor:pointer}
 .tph-micro{margin:0;text-align:center;font-size:14px;opacity:.9}
+.tph-send-error{margin:8px 0 0;padding:10px 12px;border-radius:6px;background:#fdecea;color:#8a1c12;font-size:15px}.tph-send-error a{color:#8a1c12;font-weight:700}
 .tph-consent{margin:0;font-size:11.5px;line-height:1.45;opacity:.8;text-align:left}.tph-consent a{text-decoration:underline;color:inherit}
 .elementor-96 .tph-consent,.elementor-96 .tph-consent a{color:#fff!important;opacity:.92;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 form .tph-back{background:none!important;border:0!important;box-shadow:none!important;color:inherit!important;font:400 15px/1.2 "Open Sans",sans-serif!important;text-transform:none!important;text-decoration:underline;cursor:pointer;padding:8px 0!important;align-self:center}

@@ -249,6 +249,36 @@
 		show(0, false);
 	}
 
+	// Backup sender: if Elementor's own form script didn't load (weak signal, blocked file), its
+	// submit handler never runs and the browser would just reload the page, losing the lead.
+	// Elementor's handler cancels the event first, so this only runs when it's missing.
+	document.addEventListener('submit', function (ev) {
+		var form = ev.target;
+		if (ev.defaultPrevented || !form || form.getAttribute('name') !== 'Sell Your House Form') return;
+		ev.preventDefault();
+		if (form.getAttribute('data-tph-sending')) return;
+		form.setAttribute('data-tph-sending', '1');
+		var data = new FormData(form);
+		if (!data.get('action')) data.append('action', 'elementor_pro_forms_send_form');
+		data.append('referrer', location.href);
+		var btn = form.querySelector('.elementor-button-text');
+		if (btn) btn.textContent = 'Sending…';
+		function fail() {
+			form.removeAttribute('data-tph-sending');
+			if (btn) btn.textContent = 'Send Me My Offer';
+			var m = form.querySelector('.tph-send-error') || form.appendChild(el('p', 'tph-send-error'));
+			m.innerHTML = 'That didn’t go through. Please tap the button again, or call/text <a href="tel:+18163070725">(816) 307-0725</a>.';
+		}
+		fetch('/wp-admin/admin-ajax.php', { method: 'POST', body: data, credentials: 'same-origin' })
+			.then(function (r) { return r.json(); })
+			.then(function (j) {
+				if (!j || !j.success) return fail();
+				track('generate_lead', { form: 'sell_your_house' });
+				location.href = (j.data && j.data.data && j.data.data.redirect_url) || '/thank-you/';
+			})
+			.catch(fail);
+	});
+
 	function init() {
 		document.querySelectorAll('form.elementor-form[name="Sell Your House Form"]').forEach(setup);
 	}
