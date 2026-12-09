@@ -23,13 +23,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 const TPH_SEO_PAGES = [
 	'home'            => [
-		'title' => 'We Buy Houses Kansas City & Independence MO | Turning Point',
-		'desc'  => 'Turning Point Homes buys houses for cash in Kansas City, Independence & nearby. Sell as-is, no repairs or fees, and close when you want. Get an offer.',
+		'title' => 'We Buy Houses Kansas City Metro, MO & KS | Turning Point',
+		'desc'  => 'Turning Point Homes buys houses for cash across the Kansas City metro, Missouri & Kansas. Sell as-is, no repairs or fees, close when you want. Get an offer.',
 	],
 	'sell-your-house' => [
 		'title'  => 'Sell My House Fast Kansas City | Fair Cash Offer',
-		'h1'     => [ 'Sell Your House', 'Sell Your House Fast for Cash in Kansas City &amp; Independence, MO' ],
-		'desc'   => 'Sell your house fast for cash in Kansas City & Independence, MO. No repairs, no fees, no showings. Get a fair cash offer and close on your timeline.',
+		'h1'     => [ 'Sell Your House', 'Sell Your House Fast for Cash Anywhere in the Kansas City Metro' ],
+		'desc'   => 'Sell your house fast for cash anywhere in the Kansas City metro, MO & KS. No repairs, no fees, no showings. Get a fair cash offer and close on your timeline.',
 		'crumb'  => 'Sell Your House',
 	],
 	'how-it-works'    => [
@@ -39,9 +39,9 @@ const TPH_SEO_PAGES = [
 		'crumb' => 'How It Works',
 	],
 	'about-us'        => [
-		'title' => 'About Turning Point Homes | Local Home Buyer, Independence MO',
-		'h1'    => [ 'About Us', 'About Turning Point Homes, a Local Cash Home Buyer in Independence, MO' ],
-		'desc'  => 'Meet Turning Point Homes, a local cash home buyer based in Independence, MO. Learn how we work and who we help across the Kansas City area.',
+		'title' => 'About Turning Point Homes | Kansas City Metro Home Buyer',
+		'h1'    => [ 'About Us', 'About Turning Point Homes, a Local Cash Home Buyer in the Kansas City Metro' ],
+		'desc'  => 'Meet Turning Point Homes, a local cash home buyer based in Independence, MO. Learn how we work and who we help across the Kansas City metro, MO & KS.',
 		'crumb' => 'About Us',
 	],
 	'contact-us'      => [
@@ -53,7 +53,7 @@ const TPH_SEO_PAGES = [
 	'faqs'            => [
 		'title' => 'Selling Your House for Cash in Kansas City: FAQs',
 		'h1'    => [ 'Frequently Asked Questions', 'Selling Your House for Cash: Frequently Asked Questions' ],
-		'desc'  => 'Answers to common questions about selling your house for cash to Turning Point Homes in Kansas City & Independence, MO: fees, repairs, timing and offers.',
+		'desc'  => 'Answers to common questions about selling your house for cash to Turning Point Homes anywhere in the Kansas City metro: fees, repairs, timing and offers.',
 		'crumb' => 'FAQs',
 	],
 	// Pages this plugin creates (content in tph-pages/<slug>.html, edit and re-upload to change).
@@ -87,15 +87,69 @@ const TPH_SEO_PAGES = [
 		'crumb'  => 'Facing Foreclosure',
 		'create' => 'Facing Foreclosure in Kansas City? Your Options',
 	],
+	'areas-we-serve'                    => [
+		'title'  => 'Areas We Serve: We Buy Houses Across Kansas City MO & KS',
+		'desc'   => 'Turning Point Homes buys houses for cash across greater Kansas City: Jackson, Clay, Platte & Cass counties in MO, and Wyandotte & Johnson counties in KS.',
+		'crumb'  => 'Areas We Serve',
+		'create' => 'Areas We Serve',
+	],
+	'we-buy-houses-kansas-city-ks'      => [
+		'title'  => 'We Buy Houses Kansas City KS | Cash Offer, Any Condition',
+		'desc'   => 'Sell your Kansas City, Kansas house for cash, as-is. Local buyer since 2019: no repairs, no commissions, no closing costs, and you pick the closing date.',
+		'crumb'  => 'We Buy Houses Kansas City, KS',
+		'create' => 'We Buy Houses in Kansas City, KS',
+	],
+	'we-buy-houses-overland-park-ks'    => [
+		'title'  => 'We Buy Houses Overland Park KS | Fast Cash Offer',
+		'desc'   => 'Sell your Overland Park house for cash, as-is. No repairs, staging, showings or commissions. Fair offer with the math shown, and you choose the closing date.',
+		'crumb'  => 'We Buy Houses Overland Park, KS',
+		'create' => 'We Buy Houses in Overland Park, KS',
+	],
+	'we-buy-houses-olathe-ks'           => [
+		'title'  => 'We Buy Houses Olathe KS | Sell As-Is for Cash',
+		'desc'   => 'Need to sell your Olathe house fast? Get a fair cash offer from a local buyer. Any condition, no repairs or commissions, and you choose the closing date.',
+		'crumb'  => 'We Buy Houses Olathe, KS',
+		'create' => 'We Buy Houses in Olathe, KS',
+	],
+	'we-buy-houses-lees-summit-mo'      => [
+		'title'  => "We Buy Houses Lee's Summit MO | Fast Cash Offer",
+		'desc'   => "Sell your Lee's Summit house for cash in any condition to a nearby local buyer. No repairs, no commissions, no closing costs. Close on your date.",
+		'crumb'  => "We Buy Houses Lee's Summit, MO",
+		'create' => "We Buy Houses in Lee's Summit, MO",
+	],
+	'we-buy-houses-blue-springs-mo'     => [
+		'title'  => 'We Buy Houses Blue Springs MO | Fast Cash Offer',
+		'desc'   => 'Sell your Blue Springs house fast for cash, as-is, to a local buyer next door in Independence. No repairs or commissions, and you set the closing date.',
+		'crumb'  => 'We Buy Houses Blue Springs, MO',
+		'create' => 'We Buy Houses in Blue Springs, MO',
+	],
 ];
 
 // Footer links to the pages above, so Google finds them from every page.
 const TPH_FOOTER_LINKS = [
-	'we-buy-houses-independence-mo'    => 'Independence, MO',
 	'we-buy-houses-kansas-city-mo'     => 'Kansas City, MO',
+	'we-buy-houses-kansas-city-ks'     => 'Kansas City, KS',
+	'we-buy-houses-overland-park-ks'   => 'Overland Park',
+	'we-buy-houses-olathe-ks'          => 'Olathe',
+	'we-buy-houses-independence-mo'    => 'Independence',
+	'we-buy-houses-lees-summit-mo'     => "Lee's Summit",
+	'we-buy-houses-blue-springs-mo'    => 'Blue Springs',
 	'sell-inherited-house-kansas-city' => 'Inherited Houses',
 	'sell-house-as-is-kansas-city'     => 'Sell As-Is',
 	'stop-foreclosure-kansas-city'     => 'Facing Foreclosure',
+	'areas-we-serve'                   => 'All Areas We Serve',
+];
+
+// Where the business buys, for the LocalBusiness schema printed by turning-point-leads.php
+// (which only listed eastern Jackson County). The whole metro, both sides of State Line.
+const TPH_AREA_SERVED = [
+	'counties' => [ 'Jackson County, MO', 'Clay County, MO', 'Platte County, MO', 'Cass County, MO', 'Johnson County, KS', 'Wyandotte County, KS' ],
+	'cities'   => [
+		'Kansas City, MO', 'Kansas City, KS', 'Independence, MO', 'Overland Park, KS', 'Olathe, KS', "Lee's Summit, MO",
+		'Blue Springs, MO', 'Shawnee, KS', 'Lenexa, KS', 'Leawood, KS', 'Prairie Village, KS', 'Liberty, MO', 'Gladstone, MO',
+		'North Kansas City, MO', 'Raytown, MO', 'Grandview, MO', 'Grain Valley, MO', 'Belton, MO', 'Raymore, MO', 'Parkville, MO',
+		'Sugar Creek, MO', 'Oak Grove, MO', 'Bonner Springs, KS', 'Gardner, KS',
+	],
 ];
 
 // Google Business Profile: link to your reviews and the "write a review" page.
@@ -253,7 +307,26 @@ function tph_seo_fix_html( $html ) {
 		$html = preg_replace( '#</title>#i', "</title>\n" . '<meta name="description" content="' . esc_attr( $page['desc'] ) . '">', $html, 1 );
 	}
 
+	$html = preg_replace_callback( '#(<script type="application/ld\+json"[^>]*>)(.*?)(</script>)#s', 'tph_seo_area_served', $html );
+
 	return strtr( $html, TPH_COPY_FIXES );
+}
+
+// Replace areaServed in the business schema with the whole metro (TPH_AREA_SERVED).
+function tph_seo_area_served( $m ) {
+	$data = json_decode( $m[2], true );
+	if ( ! is_array( $data ) || 'LocalBusiness' !== ( $data['@type'] ?? '' ) || ! isset( $data['areaServed'] ) ) {
+		return $m[0];
+	}
+	$areas = [];
+	foreach ( TPH_AREA_SERVED['cities'] as $c ) {
+		$areas[] = [ '@type' => 'City', 'name' => $c ];
+	}
+	foreach ( TPH_AREA_SERVED['counties'] as $c ) {
+		$areas[] = [ '@type' => 'AdministrativeArea', 'name' => $c ];
+	}
+	$data['areaServed'] = $areas;
+	return $m[1] . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . $m[3];
 }
 
 /* 4. Create the location and situation pages ------------------------ */

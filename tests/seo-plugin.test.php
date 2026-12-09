@@ -55,17 +55,18 @@ check( 'unlisted page gets no extra head tags', '' === $head() );
 
 $GLOBALS['slug'] = 'sell-your-house';
 $out = tph_seo_fix_html( '<h1 class="x">Sell Your House</h1><h2 class="x">Sell Your House</h2>' );
-check( 'H1 replaced, H2 with same text untouched', '<h1 class="x">Sell Your House Fast for Cash in Kansas City &amp; Independence, MO</h1><h2 class="x">Sell Your House</h2>' === $out );
+check( 'H1 replaced, H2 with same text untouched', '<h1 class="x">' . TPH_SEO_PAGES['sell-your-house']['h1'][1] . '</h1><h2 class="x">Sell Your House</h2>' === $out );
 $c = tph_seo_fix_html( '<span class="elementor-counter-number" data-duration="2000" data-to-value="180" data-from-value="0">0</span>' );
 check( 'counter prints real number', false !== strpos( $c, '>180</span>' ) );
 
 // Page creation.
 $GLOBALS['existing'] = [ 'stop-foreclosure-kansas-city' => 7 ];
 tph_seo_create_pages();
-check( '4 pages inserted, existing slug reused', 4 === count( $GLOBALS['inserted'] ) && 7 === $GLOBALS['options']['tph_seo_created_pages']['stop-foreclosure-kansas-city'] );
+$ncreate = count( array_filter( TPH_SEO_PAGES, function ( $p ) { return ! empty( $p['create'] ); } ) );
+check( 'all new pages but the existing one inserted, existing slug reused', $ncreate - 1 === count( $GLOBALS['inserted'] ) && 7 === $GLOBALS['options']['tph_seo_created_pages']['stop-foreclosure-kansas-city'] );
 check( 'inserted pages are published with shortcode', 'publish' === $GLOBALS['inserted'][0]['post_status'] && false !== strpos( $GLOBALS['inserted'][0]['post_content'], '[tph_page slug=' ) );
 tph_seo_create_pages();
-check( 'pages are created only once', 4 === count( $GLOBALS['inserted'] ) );
+check( 'pages are created only once', $ncreate - 1 === count( $GLOBALS['inserted'] ) );
 
 foreach ( TPH_SEO_PAGES as $slug => $p ) {
 	if ( empty( $p['create'] ) ) { continue; }
@@ -83,7 +84,14 @@ foreach ( TPH_SEO_PAGES as $slug => $p ) {
 }
 check( 'unknown slug renders nothing', '' === tph_seo_page_html( [ 'slug' => '../../etc/passwd' ] ) );
 ob_start(); $GLOBALS['hooks']['wp_footer'][0](); $f = ob_get_clean();
-check( 'footer links to all 5 pages', 5 === substr_count( $f, '<a href=' ) );
+check( 'footer links to every footer page', count( TPH_FOOTER_LINKS ) === substr_count( $f, '<a href=' ) );
+foreach ( array_keys( TPH_FOOTER_LINKS ) as $fl ) { check( "footer link $fl is a real page", isset( TPH_SEO_PAGES[ $fl ] ) ); }
+$biz = '<script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Turning Point Homes","areaServed":[{"@type":"City","name":"Independence, MO"}]}</script>';
+$a = tph_seo_fix_html( $biz );
+preg_match( '#>(\{.*\})<#', $a, $am ); $ad = json_decode( $am[1], true );
+$names = array_column( $ad['areaServed'], 'name' );
+check( 'business schema covers the whole metro, both states', in_array( 'Overland Park, KS', $names, true ) && in_array( 'Johnson County, KS', $names, true ) && in_array( 'Clay County, MO', $names, true ) && 'Turning Point Homes' === $ad['name'] );
+check( 'other schema left alone', '<script type="application/ld+json">{"@type":"WebSite"}</script>' === tph_seo_fix_html( '<script type="application/ld+json">{"@type":"WebSite"}</script>' ) );
 $GLOBALS['slug'] = 'home';
 $y = tph_seo_fix_html( '<span class="elementor-counter-number" data-to-value="15" data-from-value="0">0</span>' );
 $expect = (int) gmdate( 'Y' ) - 2019 - ( (int) gmdate( 'n' ) < 2 ? 1 : 0 );
@@ -105,6 +113,7 @@ if ( $dir && is_dir( $dir ) ) {
 			check( "live $slug: H1 changed", $h1[1][0] === TPH_SEO_PAGES[ $slug ]['h1'][1] );
 		}
 		check( "live $slug: no counters stuck at 0", ! preg_match( '#data-to-value="[1-9]\d*"[^>]*>0</span>#', $out ) );
+		if ( preg_match( '#"@type":"LocalBusiness".*?"areaServed":\[(.*?)\]#s', $out, $ls ) ) { check( "live $slug: schema lists Kansas side", false !== strpos( $ls[1], 'Overland Park, KS' ) && false === strpos( $ls[1], 'Buckner' ) ); }
 		check( "live $slug: typo fixed", false === strpos( $out, 'How We WOrk' ) && false === strpos( $out, 'Turning Point Investment?' ) );
 	}
 }
