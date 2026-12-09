@@ -16,7 +16,8 @@ https://investturningpoint.com
 
 | File | What it's for |
 |---|---|
-| `README.md` | This plan — start here |
+| `AUDIT-2026-12.md` | Live-site audit (Dec 2026): what was fixed in code and what's left — start here |
+| `README.md` | The full action plan |
 | `page-meta.md` | SEO titles, meta descriptions, and URL slugs for every page (existing + new) |
 | `sell-your-house-copy.md` | Full rewritten copy for /sell-your-house/ (H1, steps, comparison table, FAQ, trust section) |
 | `schema-embed.html` | Structured data (JSON-LD) to paste into Hostinger: business info + FAQ |
