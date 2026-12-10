@@ -956,7 +956,7 @@ add_action(
 			. '<a class="tph-callbar-offer" href="' . esc_attr( home_url( '/sell-your-house/' ) ) . '">Get My Cash Offer</a></div>'
 			. '<style>.tph-callbar{display:none}@media (max-width:767px){.tph-callbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:9999;box-shadow:0 -2px 8px rgba(0,0,0,.15)}'
 			. '.tph-callbar a{flex:1;text-align:center;padding:14px 8px;font:700 17px/1.2 "Open Sans",sans-serif;color:#fff!important;background:#1f6fb2;text-decoration:none}'
-			. '.tph-callbar a.tph-callbar-text{background:#155a91;border-left:1px solid rgba(255,255,255,.25)}.tph-callbar a.tph-callbar-offer{flex:1.6;background:#d35f00}body{padding-bottom:52px}.elementor-widget-elementskit-back-to-top{bottom:60px!important}}</style>';
+			. '.tph-callbar a.tph-callbar-text{background:#155a91;border-left:1px solid rgba(255,255,255,.25)}.tph-callbar a.tph-callbar-offer{flex:1.6;background:#d35f00}body{padding-bottom:52px}.elementor-widget-elementskit-back-to-top{bottom:60px!important}.tph-form-on-screen .tph-callbar{display:none}}</style>';
 	},
 	6
 );

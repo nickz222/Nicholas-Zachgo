@@ -310,6 +310,13 @@
 		var box = f.closest('.elementor-widget-form') || f;
 		if (!document.getElementById('get-offer')) box.id = 'get-offer';
 		document.querySelectorAll('.tph-callbar a[href$="/sell-your-house/"]').forEach(function (a) { a.setAttribute('href', '#get-offer'); });
+		// The sticky bar covers the bottom of a phone screen; hide it while the form is on screen
+		// (its offer button only points here anyway) so it never sits over a field or checkbox.
+		if ('IntersectionObserver' in window) {
+			new IntersectionObserver(function (es) {
+				document.documentElement.classList.toggle('tph-form-on-screen', es[0].isIntersecting);
+			}, { rootMargin: '0px 0px -60px 0px' }).observe(box);
+		}
 	}
 
 	// Backup sender: if Elementor's own form script didn't load (weak signal, blocked file), its
