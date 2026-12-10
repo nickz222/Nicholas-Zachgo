@@ -801,6 +801,7 @@ h1.elementor-heading-title{text-transform:none!important}#get-offer{scroll-margi
 .tph-ba-tag{position:absolute;top:10px;left:10px;z-index:1;padding:4px 10px;border-radius:6px;background:rgba(3,12,16,.78);color:#fff;font:700 12px/1.2 "Open Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .tph-ba-tag.tph-ba-after{background:#145a77}
 .tph-ba-cap{grid-column:1/-1;margin:-2px 0 0;font-size:14px;color:#5b6670}
+.tph-ba-solo{max-width:860px}
 @media (min-width:901px){.tph-ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}}
 @media (max-width:600px){.tph-ba{gap:6px}.tph-ba-one{max-width:100%}.tph-ba-tag{font-size:10px;padding:3px 7px;top:6px;left:6px}.tph-proj h3{font-size:19px}}
 .tph-sec .tph-btn{display:inline-block;margin:0 8px 10px;padding:15px 26px;border-radius:8px;background:#c25400;color:#fff!important;font-weight:700;font-size:16px;text-decoration:none!important}
@@ -942,7 +943,6 @@ const TPH_PROJECTS = [
 		'when'   => 'Before photos: August 2026 &middot; After photos: November 2026',
 		'result' => '',
 		'pairs'  => [
-			[ 'gregory-front2-before', 'gregory-front2-after', 'Front of the house (the after photo was taken by drone)', 'Front of the house with overgrown bushes before renovation', 'Front of the renovated house with new paint and cleared yard, aerial view' ],
 			[ 'gregory-kitchen-before', 'gregory-kitchen-after2', 'Kitchen, same corner before and after' ],
 		],
 		'extra'  => [],
@@ -965,7 +965,7 @@ function tph_projects_section() {
 		foreach ( $p['extra'] as $x ) {
 			$rows .= '<div class="tph-ba tph-ba-one"><figure><span class="tph-ba-tag tph-ba-after">After</span>' . $img( $x[0], $x[1] . ', ' . $place ) . '</figure><p class="tph-ba-cap">' . esc_html( $x[1] ) . '</p></div>';
 		}
-		$rows = '<div class="tph-ba-grid">' . $rows . '</div>';
+		$rows = '<div class="' . ( count( $p['pairs'] ) > 1 ? 'tph-ba-grid' : 'tph-ba-solo' ) . '">' . $rows . '</div>';
 		$out .= '<article class="tph-proj"><h3>' . $p['place'] . '</h3><p class="tph-proj-story">' . esc_html( $p['story'] ) . '</p>'
 			. ( ! empty( $p['when'] ) ? '<p class="tph-proj-when">' . $p['when'] . '</p>' : '' )
 			. ( $p['result'] ? '<p class="tph-proj-result">' . esc_html( $p['result'] ) . '</p>' : '' )
