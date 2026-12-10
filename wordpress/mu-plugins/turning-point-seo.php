@@ -692,6 +692,25 @@ function tph_copy_polish( $html ) {
 	}
 	// The logo competed with the hero photo for "load first".
 	$html = preg_replace( '#(<img\b[^>]*turning-point-homes-logo\.png[^>]*?)\s*fetchpriority="high"#', '$1', $html );
+	// Home hero on computers: the second button was "How it Works"; make it a call button.
+	if ( 'home' === tph_seo_slug() ) {
+		$html = preg_replace(
+			'#(elementor-element-5d128e8e .*?)href="/how-it-works"(.*?)>How it Works<#s',
+			'$1href="tel:+18163070725"$2>Call (816) 307-0725<',
+			$html,
+			1
+		);
+	}
+	// One phone format for every call link.
+	$html = str_replace( array( 'href="tel:816-307-0725"', 'href="tel:8163070725"', 'href="tel:(816) 307-0725"' ), 'href="tel:+18163070725"', $html );
+	// Links without the trailing slash cost a redirect on every click.
+	$html = preg_replace( '#href="((?:https://investturningpoint\.com)?/(?:how-it-works|about-us|contact-us|faqs|sell-your-house|areas-we-serve|privacy-policy))"#', 'href="$1/"', $html );
+	// Don't advertise plugin versions.
+	$html = preg_replace( '#<meta name="generator"[^>]*>\s*#', '', $html );
+	// Two big photos: phones downloaded the 1360px original. Cap at the (compressed) 1024px copy.
+	$html = preg_replace( '#https://investturningpoint\.com/wp-content/uploads/2025/11/(Turning-point-investment|House-in-a-bad-condition)\.webp 1360w, #', '', $html );
+	$html = preg_replace( '#src="https://investturningpoint\.com/wp-content/uploads/2025/11/(Turning-point-investment|House-in-a-bad-condition)\.webp"#', 'src="https://investturningpoint.com/wp-content/uploads/2025/11/$1-1024x768.webp"', $html );
+	$html = str_replace( 'decoding="async" decoding="async"', 'decoding="async"', $html );
 	return $html;
 }
 
@@ -861,6 +880,16 @@ a:focus-visible,button:focus-visible,.tph-opt:focus-visible{outline:3px solid #1
 h1.elementor-headline,.tph-page h1{text-transform:none!important}
 .elementor-icon-list-items.elementor-inline-items:has(.mdi-slash-forward){flex-wrap:nowrap}
 .tph-hero-line{display:none}
+@media (min-width:768px){
+/* Computers: offer + call buttons right under the headline, the long paragraph after them. */
+.elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?> .elementor-element-7a8c28f{order:9;margin-top:18px}
+.elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?>{padding-top:70px!important}
+.elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?> .elementor-element-494ef0fc,.elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?> .elementor-element-5d128e8e{margin-top:16px}
+}
+/* Search box in the header did nothing useful for sellers. */
+.elementor-element-3b12b205,.elementor-element-1d934a1e{display:none!important}
+/* Bigger tap targets for footer links. */
+[data-elementor-type="footer"] .elementor-icon-list-item>a{padding-top:6px;padding-bottom:6px}
 @media (max-width:767px){
 /* Phones: a shorter header and hero so the form starts on the first screen. */
 .elementor-element-67dba6dd,.elementor-element-4cbad29c{padding-top:0!important;padding-bottom:0!important}
@@ -1024,6 +1053,10 @@ function tph_seo_area_served( $m ) {
 	$data['founder']       = [ '@type' => 'Person', '@id' => home_url( '/about-us/#nicholas-zachgo' ), 'name' => 'Nicholas Zachgo' ];
 	$data['slogan']        = 'We buy houses for cash across the Kansas City metro, Missouri and Kansas.';
 	$data['knowsAbout']    = [ 'Cash home buying', 'Selling a house as-is', 'Inherited and probate houses', 'Foreclosure options', 'Rental properties with tenants', 'Kansas City real estate' ];
+	$data['logo']          = content_url( '/uploads/tph-brand/turning-point-homes-logo-square.jpg' );
+	$data['image']         = [ content_url( '/uploads/tph-projects/gregory-front3-after.jpg' ), content_url( '/uploads/tph-brand/turning-point-homes-logo-square.jpg' ) ];
+	$data['hasMap']        = 'https://maps.google.com/maps?cid=16334995720490560397';
+	$data['sameAs']        = array_values( array_unique( array_merge( (array) ( $data['sameAs'] ?? [] ), [ 'https://maps.google.com/maps?cid=16334995720490560397', 'https://www.facebook.com/investturningpoint/' ] ) ) );
 	return $m[1] . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . $m[3];
 }
 
@@ -1235,6 +1268,16 @@ add_action(
 remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
 remove_action( 'wp_print_styles', 'print_emoji_styles' );
 remove_action( 'wp_head', 'wp_generator' ); // Don't advertise the (outdated) WordPress version.
+add_filter( 'the_generator', '__return_empty_string' );
+add_action(
+	'send_headers',
+	function () {
+		header( 'Strict-Transport-Security: max-age=31536000' );
+		header_remove( 'X-Powered-By' );
+	}
+);
+// The users sitemap only lists author archives, which redirect home.
+add_filter( 'wp_sitemaps_add_provider', fn( $provider, $name ) => 'users' === $name ? false : $provider, 10, 2 );
 
 function tph_mobile_image_url( $upload_path ) {
 	return WPMU_PLUGIN_URL . '/tph-assets/' . preg_replace( '#\.\w+$#', '', basename( $upload_path ) ) . '-mobile.webp';
@@ -1270,7 +1313,7 @@ add_action(
 			. '<a class="tph-callbar-offer" href="' . esc_attr( home_url( '/sell-your-house/' ) ) . '">Get My Cash Offer</a></div>'
 			. '<style>.tph-callbar{display:none}@media (max-width:767px){.tph-callbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:9999;box-shadow:0 -2px 8px rgba(0,0,0,.15)}'
 			. '.tph-callbar a{flex:1;text-align:center;padding:14px 8px;font:700 17px/1.2 "Open Sans",sans-serif;color:#fff!important;background:#1f6fb2;text-decoration:none}'
-			. '.tph-callbar a.tph-callbar-text{background:#155a91;border-left:1px solid rgba(255,255,255,.25)}.tph-callbar a.tph-callbar-offer{flex:1.6;background:#c25400}body{padding-bottom:52px}.elementor-widget-elementskit-back-to-top{bottom:60px!important}.tph-form-on-screen .tph-callbar{display:none}}</style>';
+			. '.tph-callbar a.tph-callbar-text{background:#155a91;border-left:1px solid rgba(255,255,255,.25)}.tph-callbar a.tph-callbar-offer{flex:1.6;background:#c25400}body{padding-bottom:52px}.elementor-widget-elementskit-back-to-top{bottom:60px!important}.tph-form-on-screen .tph-callbar-offer{display:none!important}body:has(input:focus,select:focus,textarea:focus) .tph-callbar{display:none}}</style>';
 	},
 	6
 );
