@@ -716,14 +716,18 @@ function tph_form_ux( $html ) {
 	$html = preg_replace( '#(<form class="elementor-form"[^>]*name="Sell Your House Form")#', tph_rating_badge() . '$1', $html );
 	// Real reviews and the cash-vs-listing comparison above the footer.
 	$extra = [
-		'home'            => [ 'compare' ], // Reviews replace the old slider (TPH_TESTIMONIAL_WIDGETS).
-		'sell-your-house' => [ 'compare' ],
+		'home'            => [ 'projects', 'compare' ], // Reviews replace the old slider (TPH_TESTIMONIAL_WIDGETS).
+		'sell-your-house' => [ 'projects', 'compare' ],
 		'how-it-works'    => [ 'compare', 'reviews' ],
-		'about-us'        => [ 'reviews' ],
+		'about-us'        => [ 'projects', 'reviews' ],
 	][ tph_seo_slug() ] ?? [];
 	$block = '';
 	foreach ( $extra as $part ) {
-		$block .= 'reviews' === $part ? '<section class="tph-sec tph-sec-reviews">' . tph_reviews_section( 6 ) . '</section>' : tph_compare_section();
+		if ( 'reviews' === $part ) {
+			$block .= '<section class="tph-sec tph-sec-reviews">' . tph_reviews_section( 6 ) . '</section>';
+		} else {
+			$block .= 'projects' === $part ? tph_projects_section() : tph_compare_section();
+		}
 	}
 	if ( $block ) {
 		$at = strpos( $html, '<div data-elementor-type="footer"' ); // The home city links are added here later, after these.
@@ -786,6 +790,17 @@ h1.elementor-heading-title{text-transform:none!important}#get-offer{scroll-margi
 .tph-compare thead th{background:#0f3d57;color:#fff;font-weight:700}.tph-compare thead th.tph-us{background:#145a77}
 .tph-compare td.tph-us{font-weight:700;color:#1d6b3a;background:#f3faf5}
 .tph-compare-cta{text-align:center;margin:26px 0 0}
+.tph-projects{background:#fff}.tph-projects-in{max-width:1080px;margin:0 auto}
+.tph-proj h3{margin:0 0 6px;font:700 22px/1.3 Montserrat,sans-serif;color:#0f3d57}
+.tph-proj-story{margin:0 0 18px;font-size:16px;color:#3e4c59;max-width:760px}
+.tph-proj-result{display:inline-block;margin:0 0 18px;padding:6px 14px;border-radius:999px;background:#f3faf5;color:#1d6b3a;font-weight:700}
+.tph-ba{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}.tph-ba-one{grid-template-columns:1fr;max-width:calc(50% - 6px)}
+.tph-ba figure{position:relative;margin:0;border-radius:10px;overflow:hidden;background:#eef2f5}
+.tph-ba img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.tph-ba-tag{position:absolute;top:10px;left:10px;z-index:1;padding:4px 10px;border-radius:6px;background:rgba(3,12,16,.78);color:#fff;font:700 12px/1.2 "Open Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.tph-ba-tag.tph-ba-after{background:#145a77}
+.tph-ba-cap{grid-column:1/-1;margin:-2px 0 0;font-size:14px;color:#5b6670}
+@media (max-width:600px){.tph-ba{gap:6px}.tph-ba-one{max-width:100%}.tph-ba-tag{font-size:10px;padding:3px 7px;top:6px;left:6px}.tph-proj h3{font-size:19px}}
 .tph-sec .tph-btn{display:inline-block;margin:0 8px 10px;padding:15px 26px;border-radius:8px;background:#c25400;color:#fff!important;font-weight:700;font-size:16px;text-decoration:none!important}
 .tph-sec .tph-btn-alt{background:#fff;color:#1f6fb2!important;border:2px solid #1f6fb2}
 @media (max-width:600px){.tph-review-grid .tph-review:nth-child(n+4){display:none}.tph-compare th,.tph-compare td{padding:10px;font-size:14px}.tph-sec .tph-btn{display:block;margin:0 0 10px}}
@@ -914,6 +929,47 @@ function tph_reviews_section( $count, $heading = true ) {
 		. '<p class="tph-reviews-sum">' . tph_stars() . ' <strong>' . TPH_GOOGLE_RATING . ' out of 5</strong> from ' . TPH_GOOGLE_COUNT . ' Google reviews</p>'
 		. '<div class="tph-review-grid">' . $cards . '</div>'
 		. '<p class="tph-reviews-more"><a href="' . esc_attr( TPH_REVIEWS_URL ) . '" target="_blank" rel="noopener">Read all ' . TPH_GOOGLE_COUNT . ' reviews on Google &rarr;</a></p></div>';
+}
+
+// Real houses we bought and renovated (photos in wp-content/uploads/tph-projects/, copies in the
+// repo at wordpress/uploads/tph-projects/). 'result' is the sale price or rent; leave it '' until known.
+const TPH_PROJECTS = [
+	[
+		'place'  => 'Gregory Blvd &middot; Kansas City, MO',
+		'story'  => 'Bought as-is, full of belongings, with an overgrown yard. We renovated it top to bottom: new floors, kitchen, paint, lighting and an updated exterior.',
+		'result' => '',
+		'pairs'  => [
+			[ 'gregory-living-before', 'gregory-living-after', 'Living room' ],
+			[ 'gregory-yard-before', 'gregory-yard-after', 'Back of the house and yard' ],
+		],
+		'extra'  => [ [ 'gregory-kitchen-after', 'The new kitchen' ] ],
+	],
+];
+
+function tph_projects_section() {
+	$img  = function ( $name, $alt ) {
+		return '<img src="' . esc_attr( content_url( '/uploads/tph-projects/' . $name . '.jpg' ) ) . '" alt="' . esc_attr( $alt ) . '" width="1000" height="750" loading="lazy" decoding="async">';
+	};
+	$out = '';
+	foreach ( TPH_PROJECTS as $p ) {
+		$place = wp_strip_all_tags( html_entity_decode( $p['place'] ) );
+		$rows  = '';
+		foreach ( $p['pairs'] as $pair ) {
+			$rows .= '<div class="tph-ba"><figure><span class="tph-ba-tag">Before</span>' . $img( $pair[0], $pair[2] . ' before renovation, ' . $place ) . '</figure>'
+				. '<figure><span class="tph-ba-tag tph-ba-after">After</span>' . $img( $pair[1], $pair[2] . ' after renovation, ' . $place ) . '</figure>'
+				. '<p class="tph-ba-cap">' . esc_html( $pair[2] ) . '</p></div>';
+		}
+		foreach ( $p['extra'] as $x ) {
+			$rows .= '<div class="tph-ba tph-ba-one"><figure><span class="tph-ba-tag tph-ba-after">After</span>' . $img( $x[0], $x[1] . ', ' . $place ) . '</figure><p class="tph-ba-cap">' . esc_html( $x[1] ) . '</p></div>';
+		}
+		$out .= '<article class="tph-proj"><h3>' . $p['place'] . '</h3><p class="tph-proj-story">' . esc_html( $p['story'] ) . '</p>'
+			. ( $p['result'] ? '<p class="tph-proj-result">' . esc_html( $p['result'] ) . '</p>' : '' )
+			. $rows . '</article>';
+	}
+	return '<section class="tph-sec tph-projects"><div class="tph-projects-in"><h2>Before &amp; After: Houses We&rsquo;ve Bought</h2>'
+		. '<p class="tph-compare-lead">We buy houses exactly as they are, then fix them up so they&rsquo;re ready for the next family. Here&rsquo;s a real one from Kansas City.</p>'
+		. $out
+		. '<p class="tph-compare-cta"><a class="tph-btn" href="' . esc_attr( 'home' === tph_seo_slug() ? '#get-offer' : home_url( '/sell-your-house/' ) ) . '">Get My Free Cash Offer</a></p></div></section>';
 }
 
 function tph_compare_section() {
