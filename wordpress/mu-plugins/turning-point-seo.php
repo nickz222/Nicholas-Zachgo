@@ -802,7 +802,7 @@ h1.elementor-heading-title{text-transform:none!important}#get-offer{scroll-margi
 .tph-ba-tag.tph-ba-after{background:#145a77}
 .tph-ba-cap{grid-column:1/-1;margin:-2px 0 0;font-size:14px;color:#5b6670}
 .tph-ba-solo{max-width:860px}
-@media (min-width:901px){.tph-ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}}
+@media (min-width:901px){.tph-ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}.tph-ba-grid>.tph-ba:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 14px)}}
 @media (max-width:600px){.tph-ba{gap:6px}.tph-ba-one{max-width:100%}.tph-ba-tag{font-size:10px;padding:3px 7px;top:6px;left:6px}.tph-proj h3{font-size:19px}}
 .tph-sec .tph-btn{display:inline-block;margin:0 8px 10px;padding:15px 26px;border-radius:8px;background:#c25400;color:#fff!important;font-weight:700;font-size:16px;text-decoration:none!important}
 .tph-sec .tph-btn-alt{background:#fff;color:#1f6fb2!important;border:2px solid #1f6fb2}
@@ -943,7 +943,9 @@ const TPH_PROJECTS = [
 		'when'   => 'Before photos: August 2026 &middot; After photos: November 2026',
 		'result' => '',
 		'pairs'  => [
-			[ 'gregory-kitchen-before', 'gregory-kitchen-after2', 'Kitchen, same corner before and after' ],
+			[ 'gregory-front2-before', 'gregory-front3-after', 'Front of the house', 'Front of the house with overgrown bushes before renovation', 'Front of the house after renovation with new siding, shutters, garage doors and driveway' ],
+			[ 'gregory-kitchen-before', 'gregory-kitchen-after2', 'Kitchen' ],
+			[ 'gregory-bath-before', 'gregory-bath-after', 'Bathroom' ],
 		],
 		'extra'  => [],
 	],
