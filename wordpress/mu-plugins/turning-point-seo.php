@@ -942,7 +942,7 @@ const TPH_PROJECTS = [
 		'result' => '',
 		'pairs'  => [
 			[ 'gregory-living-before', 'gregory-living-after', 'Living room' ],
-			[ 'gregory-yard-before', 'gregory-yard-after', 'Side yard before, back yard after' ],
+			[ 'gregory-yard-before', 'gregory-yard-after', 'Side yard before, back yard after', 'Overgrown side yard before renovation', 'Cleaned-up back yard and updated exterior after renovation' ],
 		],
 		'extra'  => [ [ 'gregory-kitchen-after', 'The new kitchen' ] ],
 	],
@@ -957,8 +957,8 @@ function tph_projects_section() {
 		$place = wp_strip_all_tags( html_entity_decode( $p['place'] ) );
 		$rows  = '';
 		foreach ( $p['pairs'] as $pair ) {
-			$rows .= '<div class="tph-ba"><figure><span class="tph-ba-tag">Before</span>' . $img( $pair[0], $pair[2] . ' before renovation, ' . $place ) . '</figure>'
-				. '<figure><span class="tph-ba-tag tph-ba-after">After</span>' . $img( $pair[1], $pair[2] . ' after renovation, ' . $place ) . '</figure>'
+			$rows .= '<div class="tph-ba"><figure><span class="tph-ba-tag">Before</span>' . $img( $pair[0], ( $pair[3] ?? $pair[2] . ' before renovation' ) . ', ' . $place ) . '</figure>'
+				. '<figure><span class="tph-ba-tag tph-ba-after">After</span>' . $img( $pair[1], ( $pair[4] ?? $pair[2] . ' after renovation' ) . ', ' . $place ) . '</figure>'
 				. '<p class="tph-ba-cap">' . esc_html( $pair[2] ) . '</p></div>';
 		}
 		foreach ( $p['extra'] as $x ) {
