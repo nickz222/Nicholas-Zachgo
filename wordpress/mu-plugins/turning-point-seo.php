@@ -775,7 +775,7 @@ h1.elementor-heading-title{text-transform:none!important}#get-offer{scroll-margi
 .tph-review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
 .tph-review{margin:0;padding:22px;border:1px solid #e3e8ee;border-radius:12px;background:#fafbfc;display:flex;flex-direction:column;gap:10px}
 .tph-review blockquote{margin:0;font-size:16px;line-height:1.6;color:#3e4c59;flex:1}
-.tph-review figcaption{font-weight:700;font-size:15px}.tph-review figcaption span{font-weight:400;color:#7b8794}
+.tph-review figcaption{font-weight:700;font-size:15px}.tph-review figcaption span{font-weight:400;color:#5b6670}
 .tph-reviews-more{text-align:center;margin:22px 0 0}.tph-reviews-more a{font-weight:700;color:#1f6fb2!important}
 .tph-page .tph-reviews-wrap h2{text-align:left;font-size:clamp(24px,3.5vw,30px)}.tph-page .tph-reviews-sum,.tph-page .tph-reviews-more{text-align:left}
 .tph-compare{background:#f5f7fa}.tph-compare-in{max-width:960px;margin:0 auto}
@@ -783,10 +783,10 @@ h1.elementor-heading-title{text-transform:none!important}#get-offer{scroll-margi
 .tph-table-scroll{overflow-x:auto}
 .tph-compare table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
 .tph-compare th,.tph-compare td{padding:14px 16px;border-bottom:1px solid #e3e8ee;text-align:left;vertical-align:top}
-.tph-compare thead th{background:#0f3d57;color:#fff;font-weight:700}.tph-compare thead th.tph-us{background:#ff8c00}
+.tph-compare thead th{background:#0f3d57;color:#fff;font-weight:700}.tph-compare thead th.tph-us{background:#145a77}
 .tph-compare td.tph-us{font-weight:700;color:#1d6b3a;background:#f3faf5}
 .tph-compare-cta{text-align:center;margin:26px 0 0}
-.tph-sec .tph-btn{display:inline-block;margin:0 8px 10px;padding:15px 26px;border-radius:8px;background:#ff8c00;color:#fff!important;font-weight:700;font-size:16px;text-decoration:none!important}
+.tph-sec .tph-btn{display:inline-block;margin:0 8px 10px;padding:15px 26px;border-radius:8px;background:#c25400;color:#fff!important;font-weight:700;font-size:16px;text-decoration:none!important}
 .tph-sec .tph-btn-alt{background:#fff;color:#1f6fb2!important;border:2px solid #1f6fb2}
 @media (max-width:600px){.tph-review-grid .tph-review:nth-child(n+4){display:none}.tph-compare th,.tph-compare td{padding:10px;font-size:14px}.tph-sec .tph-btn{display:block;margin:0 0 10px}}
 .tph-reviews-inplace{width:100%}.tph-reviews-inplace .tph-reviews-sum,.tph-reviews-inplace .tph-reviews-more{text-align:left}
@@ -800,7 +800,7 @@ h1.elementor-heading-title{text-transform:none!important}#get-offer{scroll-margi
 .tph-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px 0 0}
 .tph-chips a{display:inline-block;padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #c9e2f4;color:#1f6fb2!important;font-weight:600;font-size:15px;text-decoration:none!important}
 .tph-chips a:hover{border-color:#ff8c00;color:#ff8c00!important}
-.tph-chips a.tph-chip-all{background:#1f6fb2;border-color:#1f6fb2;color:#fff!important}
+.tph-chips a.tph-chip-all{background:#fff;border:2px solid #0f3d57;color:#0f3d57!important}
 /* Step-by-step form (tph-assets/tph-form.js). */
 .tph-steps .tph-off,.tph-steps .tph-hidden-field{display:none!important}
 .tph-step-head{margin:0 0 14px;text-align:left}
@@ -816,7 +816,7 @@ form .tph-opt[aria-pressed=true]:before{content:"\2713  "}
 form .tph-opt:hover{border-color:#ff8c00!important}
 .tph-notes{width:100%;font-size:16px;min-height:60px;padding:12px 14px;border-radius:6px;border:1px solid #c9d3dc;color:#1f2933;background:#fff}
 .tph-step-nav{display:flex;flex-direction:column;align-items:stretch;gap:8px}
-form .tph-step-nav .tph-next{min-height:56px;width:100%;border:0;border-radius:6px;background:#d35f00;color:#fff;font:700 18px/1.2 "Open Sans",sans-serif;cursor:pointer}
+form .tph-step-nav .tph-next{min-height:56px;width:100%;border:0;border-radius:6px;background:#c25400;color:#fff;font:700 18px/1.2 "Open Sans",sans-serif;cursor:pointer}
 .tph-micro{margin:0;text-align:center;font-size:14px;opacity:.9}
 .tph-field-error{margin:6px 0 0;padding:6px 10px;border-radius:5px;background:#fdecea;color:#8a1c12;font-size:15px;font-weight:600}
 .tph-send-error{margin:8px 0 0;padding:10px 12px;border-radius:6px;background:#fdecea;color:#8a1c12;font-size:15px}.tph-send-error a{color:#8a1c12;font-weight:700}
@@ -826,8 +826,19 @@ form .tph-back{background:none!important;border:0!important;box-shadow:none!impo
 form .tph-step-nav .tph-next{text-transform:none!important;letter-spacing:0!important;padding:0 20px!important}
 .elementor-field-type-submit .tph-back{display:block;margin:8px auto 0}
 /* Readable buttons: white on the old orange was too faint (2.3:1). */
-.elementor-widget-button .elementor-button,.elementor-form .elementor-button,.tph-btn,.tph-sec .tph-btn{background-color:#d35f00!important;background-image:none!important}
+.elementor-widget-button .elementor-button,.elementor-form .elementor-button,.tph-btn,.tph-sec .tph-btn{background-color:#c25400!important;background-image:none!important}
 .tph-btn-alt,.tph-sec .tph-btn-alt{background-color:#fff!important}
+/* Color system: navy/teal for trust, orange ONLY on things that get an offer, so buttons stand out. */
+.elementor-widget-button.elementor-absolute .elementor-button{background-color:#145a77!important;color:#fff!important;cursor:default}
+.elementor-element-5d128e8e .elementor-button{background-color:transparent!important;border:2px solid #fff!important;color:#fff!important}
+.elementor-element-4cbad29c{background-color:#eaf2f7!important;border-bottom:1px solid #d5e3ec}
+.elementor-counter .elementor-counter-number,.elementor-counter .elementor-counter-number-prefix,.elementor-counter .elementor-counter-number-suffix{color:#145a77!important}
+.elementor-divider-separator{border-top-color:#145a77!important}
+.elementor-element-209fa29d>.elementor-widget-container{background-image:none!important;background-color:#0b2f42!important;border-left:6px solid #c25400}
+.elementor-social-icon{background-color:#145a77!important}
+.elementor-element-46e8870d .elementor-widget-container{background-color:#145a77!important}
+.ekit-accordion--toggler{background-color:#eaf2f7!important;color:#0f3d57!important}
+.elementor-element-45e9c236 .elementor-heading-title,.elementor-element-a51f3e0 .elementor-heading-title{color:#cfe3f1!important}
 a:focus-visible,button:focus-visible,.tph-opt:focus-visible{outline:3px solid #1f6fb2!important;outline-offset:2px}
 h1.elementor-headline,.tph-page h1{text-transform:none!important}
 .elementor-icon-list-items.elementor-inline-items:has(.mdi-slash-forward){flex-wrap:nowrap}
@@ -1119,11 +1130,11 @@ function tph_seo_page_css() {
 .tph-page h2{font-size:clamp(24px,3.5vw,30px);line-height:1.25;margin:40px 0 12px}
 .tph-page h3{font-size:20px;margin:24px 0 8px}
 .tph-page .tph-lead{font-size:20px;color:#3e4c59}
-.tph-byline{font-size:15px;color:#7b8794;margin:0 0 16px}
+.tph-byline{font-size:15px;color:#5b6670;margin:0 0 16px}
 .tph-page ul,.tph-page ol{padding-left:24px}.tph-page li{margin-bottom:8px}
 .tph-cta-box{background:#eef6fc;border:1px solid #c9e2f4;border-radius:12px;padding:20px 24px;margin:24px 0}
 .tph-cta-box p{margin:0 0 14px}
-.tph-btn{display:inline-block;margin:0 10px 10px 0;padding:14px 26px;border-radius:8px;background:#ff8c00;color:#fff!important;font-weight:700;text-decoration:none!important;white-space:nowrap}
+.tph-btn{display:inline-block;margin:0 10px 10px 0;padding:14px 26px;border-radius:8px;background:#c25400;color:#fff!important;font-weight:700;text-decoration:none!important;white-space:nowrap}
 .tph-btn-alt{background:#fff;color:#1f6fb2!important;border:2px solid #1f6fb2}
 @media (max-width:600px){.tph-btn{display:block;text-align:center;margin:0 0 10px;padding:14px 12px;font-size:17px}}
 .tph-reviews{font-size:16px;color:#52606d}
@@ -1194,7 +1205,7 @@ add_action(
 			. '<a class="tph-callbar-offer" href="' . esc_attr( home_url( '/sell-your-house/' ) ) . '">Get My Cash Offer</a></div>'
 			. '<style>.tph-callbar{display:none}@media (max-width:767px){.tph-callbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:9999;box-shadow:0 -2px 8px rgba(0,0,0,.15)}'
 			. '.tph-callbar a{flex:1;text-align:center;padding:14px 8px;font:700 17px/1.2 "Open Sans",sans-serif;color:#fff!important;background:#1f6fb2;text-decoration:none}'
-			. '.tph-callbar a.tph-callbar-text{background:#155a91;border-left:1px solid rgba(255,255,255,.25)}.tph-callbar a.tph-callbar-offer{flex:1.6;background:#d35f00}body{padding-bottom:52px}.elementor-widget-elementskit-back-to-top{bottom:60px!important}.tph-form-on-screen .tph-callbar{display:none}}</style>';
+			. '.tph-callbar a.tph-callbar-text{background:#155a91;border-left:1px solid rgba(255,255,255,.25)}.tph-callbar a.tph-callbar-offer{flex:1.6;background:#c25400}body{padding-bottom:52px}.elementor-widget-elementskit-back-to-top{bottom:60px!important}.tph-form-on-screen .tph-callbar{display:none}}</style>';
 	},
 	6
 );
