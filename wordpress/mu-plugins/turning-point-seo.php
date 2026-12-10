@@ -784,12 +784,12 @@ h1.elementor-heading-title{text-transform:none!important}#get-offer{scroll-margi
 .elementor-form .elementor-field-type-acceptance .elementor-field-subgroup{display:flex;align-items:flex-start}
 .elementor-form .elementor-acceptance-field{width:20px;height:20px;margin:1px 8px 0 0!important;flex:0 0 20px;accent-color:#ff8c00}
 .elementor-form .elementor-field-type-submit .elementor-button{min-height:56px;font-size:18px!important;width:100%;max-width:100%;box-sizing:border-box}
-.tph-form-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:10px 0 0;font-size:12px;line-height:1.4;color:inherit;opacity:.9}
+.tph-form-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:12px 0 0;font-size:14px;line-height:1.4;color:inherit;opacity:.9}
 .elementor-96 .tph-form-trust{color:#fff;opacity:1;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 /* Google rating, reviews, comparison */
 .tph-stars{color:#fbbc04;letter-spacing:1px}
 .tph-rating{display:table;margin:0 auto 14px;padding:7px 14px;border-radius:999px;background:#fff;color:#1f2933!important;font-size:15px;text-decoration:none!important;box-shadow:0 1px 4px rgba(0,0,0,.15)}
-.tph-form-call{text-align:center;margin:6px 0 22px;font-size:12.5px}.tph-form-call a{font-weight:700;text-decoration:underline}
+.tph-form-call{text-align:center;margin:8px 0 22px;font-size:15px}.tph-form-call a{font-weight:700;text-decoration:underline}
 .elementor-96 .tph-form-call{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}.elementor-96 .tph-form-call a{color:#fff!important}
 .tph-sec{padding:56px 20px;font-family:"Open Sans",sans-serif;color:#1f2933}
 .tph-sec h2,.tph-reviews-wrap h2{font:700 clamp(26px,3.6vw,34px)/1.25 Montserrat,sans-serif;text-align:center;margin:0 0 10px;color:#1f2933}
@@ -854,10 +854,10 @@ form .tph-opt:hover{border-color:#ff8c00!important}
 .tph-notes{width:100%;font-size:16px;min-height:60px;padding:12px 14px;border-radius:6px;border:1px solid #c9d3dc;color:#1f2933;background:#fff}
 .tph-step-nav{display:flex;flex-direction:column;align-items:stretch;gap:8px}
 form .tph-step-nav .tph-next{min-height:56px;width:100%;border:0;border-radius:6px;background:#c25400;color:#fff;font:700 18px/1.2 "Open Sans",sans-serif;cursor:pointer}
-.tph-micro{margin:0;text-align:center;font-size:12px;opacity:.9}
+.tph-micro{margin:0;text-align:center;font-size:14px;opacity:.9}
 .tph-field-error{margin:6px 0 0;padding:6px 10px;border-radius:5px;background:#fdecea;color:#8a1c12;font-size:15px;font-weight:600}
 .tph-send-error{margin:8px 0 0;padding:10px 12px;border-radius:6px;background:#fdecea;color:#8a1c12;font-size:15px}.tph-send-error a{color:#8a1c12;font-weight:700}
-.tph-consent{margin:0;font-size:11.5px;line-height:1.45;opacity:.8;text-align:left}.tph-consent a{text-decoration:underline;color:inherit}
+.tph-consent{margin:0;font-size:10px;line-height:1.35;opacity:.8;text-align:left}.tph-consent a{text-decoration:underline;color:inherit}
 .elementor-96 .tph-consent,.elementor-96 .tph-consent a{color:#fff!important;opacity:.92;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 form .tph-back{background:none!important;border:0!important;box-shadow:none!important;color:inherit!important;font:400 15px/1.2 "Open Sans",sans-serif!important;text-transform:none!important;text-decoration:underline;cursor:pointer;padding:8px 0!important;align-self:center}
 form .tph-step-nav .tph-next{text-transform:none!important;letter-spacing:0!important;padding:0 20px!important}
@@ -902,11 +902,11 @@ h1.elementor-headline,.tph-page h1{text-transform:none!important}
 .tph-step-count{font-size:11.5px}
 .elementor-form .elementor-field-group>label.elementor-field-label{font-size:14px!important}
 .tph-q-label{font-size:14px}
-.tph-consent{font-size:10.5px;line-height:1.4}
+.tph-consent{font-size:9.5px;line-height:1.35}
 form .tph-step-nav .tph-next{min-height:50px;font-size:16px}
-.tph-micro{font-size:10.5px}
-.tph-form-trust{font-size:10.5px;gap:2px 12px;margin-top:8px}
-.tph-form-call{font-size:12px}
+.tph-micro{font-size:12.5px}
+.tph-form-trust{font-size:12.5px;gap:4px 14px}
+.tph-form-call{font-size:14px}
 .elementor-96 .elementor-element-54ac15f{display:none!important}
 .elementor-element-ca024dc .elementor-headline,.elementor-element-1cba8f22 .elementor-heading-title{font-size:30px!important;line-height:1.15!important}
 .tph-home-form-inner>p{font-size:14px!important;margin-bottom:12px!important}
