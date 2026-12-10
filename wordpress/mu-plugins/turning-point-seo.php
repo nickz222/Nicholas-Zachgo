@@ -313,6 +313,17 @@ const TPH_MOBILE_BACKGROUNDS = [
 // Google Fonts: the theme asked for all 18 styles of two fonts; the site uses these.
 const TPH_FONT_FAMILIES = 'Montserrat%3A400%2C500%2C600%2C700%7COpen+Sans%3A400%2C400italic%2C500%2C600%2C700';
 
+// The FAQ page's questions, answered in short (FAQPage schema and llms.txt).
+const TPH_FAQS = [
+	[ 'Who pays the closing costs when I sell to Turning Point Homes?', 'Turning Point Homes pays all standard closing costs. There are no real estate commissions or hidden fees, and you receive your money at closing.' ],
+	[ 'Do I need to clean my house before selling?', 'No. Leave whatever you do not want: furniture, clothes, food in the fridge. Turning Point Homes handles the cleanout, donates usable furniture and disposes of the rest.' ],
+	[ 'Do you buy houses that need major repairs?', 'Yes. Turning Point Homes buys houses in any condition anywhere in the Kansas City metro, from small updates to foundation, roof, fire or water damage. You make no repairs.' ],
+	[ 'Can I sell an inherited house?', 'Yes. Turning Point Homes makes a no-obligation cash offer on inherited houses and takes care of the cleanout and repairs, with a closing date that works for the family and the estate.' ],
+	[ 'Can I sell my house if there is a lien on it or I owe the IRS?', 'Yes. Liens, back taxes and IRS debt can often be paid off from the sale proceeds at closing, and Turning Point Homes guides you through the process.' ],
+	[ 'How is a cash buyer different from a real estate agent?', 'An agent lists your house and finds a buyer, which can take months and typically costs a 3-6% commission. Turning Point Homes buys the house directly for cash: no commission, no repairs, no showings or appraisal, and a closing in as little or as much time as you need.' ],
+	[ 'Is there any obligation when I ask for an offer?', 'No. You share details about the property, Turning Point Homes reviews them and makes a fair all-cash offer, and it is entirely your decision whether to accept. No pressure.' ],
+];
+
 const TPH_SHARE_IMAGE = '/wp-content/uploads/2025/11/Turning-point-investment.webp';
 
 // The slug is read once, at template_redirect (see the output buffer below): by the time the
@@ -419,6 +430,24 @@ function tph_seo_schema( $slug, $page, $url ) {
 			'worksFor' => $business,
 			'image'    => home_url( '/wp-content/uploads/2024/09/Nicolas-Zachgo-scaled.jpg' ),
 			'url'      => home_url( '/about-us/' ),
+		];
+	}
+	if ( 'faqs' === $slug ) {
+		// The same questions and answers the FAQ page shows, in a form AI answer engines and
+		// Google can lift directly. Keep in step with the page if a question changes.
+		$out[] = [
+			'@context'   => 'https://schema.org',
+			'@type'      => 'FAQPage',
+			'mainEntity' => array_map(
+				function ( $qa ) {
+					return [
+						'@type'          => 'Question',
+						'name'           => $qa[0],
+						'acceptedAnswer' => [ '@type' => 'Answer', 'text' => $qa[1] ],
+					];
+				},
+				TPH_FAQS
+			),
 		];
 	}
 	return $out;
@@ -822,7 +851,115 @@ function tph_seo_area_served( $m ) {
 		$areas[] = [ '@type' => 'AdministrativeArea', 'name' => $c ];
 	}
 	$data['areaServed'] = $areas;
+	// Entity details that let AI engines tell this business apart from the many unrelated
+	// "Turning Point" organizations: owner, founding year, what it does, the older name its
+	// Instagram and LinkedIn still use.
+	$data['legalName']     = 'Turning Point Homes LLC';
+	$data['alternateName'] = 'Turning Point Investments';
+	$data['foundingDate']  = (string) TPH_FOUNDED_YEAR;
+	$data['founder']       = [ '@type' => 'Person', '@id' => home_url( '/about-us/#nicholas-zachgo' ), 'name' => 'Nicholas Zachgo' ];
+	$data['slogan']        = 'We buy houses for cash across the Kansas City metro, Missouri and Kansas.';
+	$data['knowsAbout']    = [ 'Cash home buying', 'Selling a house as-is', 'Inherited and probate houses', 'Foreclosure options', 'Rental properties with tenants', 'Kansas City real estate' ];
 	return $m[1] . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . $m[3];
+}
+
+/* 3b. llms.txt and IndexNow ------------------------------------------- */
+
+// llms.txt is the plain-text summary AI tools read first. The Hostinger Tools plugin writes a
+// generic one into the site root; this replaces it with an accurate one and puts it back if
+// that plugin overwrites it (checked at most once an hour). The IndexNow key file proves to
+// Bing (which ChatGPT search draws on) that pings for this site come from its owner.
+const TPH_INDEXNOW_KEY = '6f1d2c8b9a4e47f3b0c5d7e2a1f8b9c4';
+
+add_action( 'init', 'tph_root_files' );
+
+function tph_root_files() {
+	if ( get_transient( 'tph_root_files_ok2' ) ) {
+		return;
+	}
+	$files = [
+		ABSPATH . 'llms.txt'                     => tph_llms_txt(),
+		ABSPATH . TPH_INDEXNOW_KEY . '.txt'      => TPH_INDEXNOW_KEY,
+	];
+	foreach ( $files as $path => $body ) {
+		if ( ! is_file( $path ) || file_get_contents( $path ) !== $body ) {
+			file_put_contents( $path, $body );
+		}
+	}
+	set_transient( 'tph_root_files_ok2', 1, HOUR_IN_SECONDS );
+	tph_indexnow_ping();
+}
+
+// Tells Bing and the other IndexNow engines about every page, once per change to the page list
+// or llms.txt (so after each deploy that changes them, not on every visit).
+function tph_indexnow_ping() {
+	$urls = [ home_url( '/' ), home_url( '/llms.txt' ) ];
+	foreach ( array_keys( TPH_SEO_PAGES ) as $slug ) {
+		if ( 'home' !== $slug ) {
+			$urls[] = home_url( '/' . $slug . '/' );
+		}
+	}
+	$sig = md5( implode( ' ', $urls ) . tph_llms_txt() );
+	if ( get_option( 'tph_indexnow_sig' ) === $sig ) {
+		return;
+	}
+	$res = wp_remote_post(
+		'https://api.indexnow.org/indexnow',
+		[
+			'timeout' => 10,
+			'headers' => [ 'Content-Type' => 'application/json; charset=utf-8' ],
+			'body'    => wp_json_encode(
+				[
+					'host'        => wp_parse_url( home_url(), PHP_URL_HOST ),
+					'key'         => TPH_INDEXNOW_KEY,
+					'keyLocation' => home_url( '/' . TPH_INDEXNOW_KEY . '.txt' ),
+					'urlList'     => $urls,
+				],
+				JSON_UNESCAPED_SLASHES
+			),
+		]
+	);
+	$code = is_wp_error( $res ) ? $res->get_error_message() : wp_remote_retrieve_response_code( $res );
+	update_option( 'tph_indexnow_last', tph_local_time() . ' ' . count( $urls ) . ' URLs: ' . $code, false );
+	if ( in_array( $code, [ 200, 202 ], true ) ) {
+		update_option( 'tph_indexnow_sig', $sig, false );
+	}
+}
+
+function tph_llms_txt() {
+	$link = function ( $slug ) {
+		$p = TPH_SEO_PAGES[ $slug ];
+		return '- [' . ( $p['create'] ?? $p['crumb'] ?? $p['title'] ) . '](' . home_url( 'home' === $slug ? '/' : '/' . $slug . '/' ) . '): ' . $p['desc'];
+	};
+	$cities = $situations = $main = [];
+	foreach ( array_keys( TPH_SEO_PAGES ) as $slug ) {
+		if ( 0 === strpos( $slug, 'we-buy-houses-' ) || 'areas-we-serve' === $slug ) {
+			$cities[] = $link( $slug );
+		} elseif ( ! empty( TPH_SEO_PAGES[ $slug ]['create'] ) ) {
+			$situations[] = $link( $slug );
+		} elseif ( 'home' !== $slug ) {
+			$main[] = $link( $slug );
+		}
+	}
+	$faq = '';
+	foreach ( TPH_FAQS as $qa ) {
+		$faq .= "\n### " . $qa[0] . "\n" . $qa[1] . "\n";
+	}
+	return "# Turning Point Homes\n\n"
+		. '> Turning Point Homes (Turning Point Homes LLC) is a local cash home buyer based in Independence, Missouri, that buys houses directly from homeowners across the whole Kansas City metro, on both the Missouri and Kansas sides. Founded in ' . TPH_FOUNDED_YEAR . ' by Nicholas Zachgo, it has bought ' . TPH_HOUSES_BOUGHT . "+ houses. Sellers get a fair all-cash offer, sell as-is with no repairs, cleaning, showings, agent commissions or closing costs, and choose their closing date.\n\n"
+		. "Not to be confused with other organizations named \"Turning Point\": this is the real estate company at investturningpoint.com.\n\n"
+		. "## Key facts\n\n"
+		. "- What it does: buys houses for cash, in any condition and any situation (inherited or probate, foreclosure, behind on taxes, divorce, relocation, rentals with tenants, vacant or code violations, fire, water or foundation damage).\n"
+		. "- Where: Jackson, Clay, Platte and Cass counties in Missouri; Johnson and Wyandotte counties in Kansas. Cities include Kansas City MO, Kansas City KS, Independence, Overland Park, Olathe, Lee's Summit, Blue Springs, Shawnee, Lenexa, Raytown, Grandview, Liberty and Gladstone.\n"
+		. "- Costs to the seller: no commissions, no fees; Turning Point Homes pays standard closing costs.\n"
+		. "- How offers are calculated: after-repair value from nearby sales, minus repair costs, holding and selling costs and a profit margin. The math is shown to the seller: " . home_url( '/how-we-calculate-our-offer/' ) . "\n"
+		. '- Reviews: ' . TPH_GOOGLE_RATING . ' stars from ' . TPH_GOOGLE_COUNT . ' reviews on Google: ' . TPH_REVIEWS_URL . "\n"
+		. "- Contact: call or text (816) 307-0725, nick@investturningpoint.com, 25209 E Blue Mills Rd, Independence, MO 64058. Monday to Saturday, 9am to 5pm.\n"
+		. '- Get a cash offer: ' . home_url( '/sell-your-house/' ) . "\n\n"
+		. "## Main pages\n\n" . implode( "\n", $main ) . "\n\n"
+		. "## Areas served\n\n" . implode( "\n", $cities ) . "\n\n"
+		. "## Situations we help with\n\n" . implode( "\n", $situations ) . "\n\n"
+		. "## Frequently asked questions\n" . $faq;
 }
 
 /* 4. Create the location and situation pages ------------------------ */
