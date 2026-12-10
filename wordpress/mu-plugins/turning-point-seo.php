@@ -34,7 +34,7 @@ const TPH_SEO_PAGES = [
 	'sell-your-house' => [
 		'title'  => 'Sell My House Fast for Cash Kansas City | Free Offer',
 		'h1'     => [ 'Sell Your House', 'Sell Your House Fast for Cash Anywhere in the Kansas City Metro' ],
-		'desc'   => 'Sell your house fast for cash anywhere in the Kansas City metro, MO & KS. No repairs, no fees, no showings. Get a fair cash offer and close on your timeline.',
+		'desc'   => 'Sell your house fast for cash anywhere in the Kansas City metro, MO & KS. No repairs, fees or showings. Get a fair cash offer and close on your timeline.',
 		'crumb'  => 'Sell Your House',
 	],
 	'how-it-works'    => [
@@ -94,7 +94,7 @@ const TPH_SEO_PAGES = [
 	],
 	'areas-we-serve'                    => [
 		'title'  => 'Areas We Serve: We Buy Houses Across Kansas City MO & KS',
-		'desc'   => 'Turning Point Homes buys houses for cash across greater Kansas City: Jackson, Clay, Platte & Cass counties in MO, and Wyandotte & Johnson counties in KS.',
+		'desc'   => 'Turning Point Homes buys houses for cash across greater Kansas City: Jackson, Clay, Platte & Cass counties in MO, and Wyandotte & Johnson counties, KS.',
 		'crumb'  => 'Areas We Serve',
 		'create' => 'Areas We Serve',
 	],
@@ -451,6 +451,28 @@ function tph_seo_head() {
 	}
 }
 
+// The questions in a created page's own "FAQ" section (<h3> question, <p> answer), so the
+// FAQ already shown on city and situation pages is also given to Google and AI tools.
+function tph_file_faqs( $slug ) {
+	$file = TPH_MU_DIR . '/tph-pages/' . $slug . '.html';
+	if ( empty( TPH_SEO_PAGES[ $slug ]['create'] ) || ! is_readable( $file ) ) {
+		return [];
+	}
+	$html = file_get_contents( $file );
+	if ( ! preg_match( '#<h2>[^<]*(?:FAQ|Questions)[^<]*</h2>(.*?)(?:<h2|\{\{|<p class="tph-related"|$)#s', $html, $m ) ) {
+		return [];
+	}
+	preg_match_all( '#<h3>(.*?)</h3>(.*?)(?=<h3>|$)#s', $m[1], $qs, PREG_SET_ORDER );
+	$out = [];
+	foreach ( $qs as $q ) {
+		$a = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $q[2] ) ) );
+		if ( '' !== $a ) {
+			$out[] = [ html_entity_decode( wp_strip_all_tags( $q[1] ), ENT_QUOTES ), html_entity_decode( $a, ENT_QUOTES ) ];
+		}
+	}
+	return $out;
+}
+
 function tph_seo_schema( $slug, $page, $url ) {
 	$business = [ '@id' => home_url( '/#business' ) ];
 	$out      = [];
@@ -486,7 +508,7 @@ function tph_seo_schema( $slug, $page, $url ) {
 			'url'      => home_url( '/about-us/' ),
 		];
 	}
-	$faqs = 'faqs' === $slug ? TPH_FAQS : ( TPH_PAGE_FAQS[ $slug ] ?? [] );
+	$faqs = 'faqs' === $slug ? TPH_FAQS : ( TPH_PAGE_FAQS[ $slug ] ?? tph_file_faqs( $slug ) );
 	if ( $faqs ) {
 		// The same questions and answers the FAQ page shows, in a form AI answer engines and
 		// Google can lift directly. Keep in step with the page if a question changes.
@@ -1063,6 +1085,9 @@ function tph_seo_page_html( $atts ) {
 		// The form box runs full width, between two halves of the text column.
 		$html = substr( $html, 0, $at ) . '</div>' . $form . '<div class="tph-page">' . substr( $html, $at + 7 );
 		$cta  = str_replace( 'href="' . esc_attr( home_url( '/sell-your-house/' ) ) . '"', 'href="#get-offer"', $cta );
+	}
+	if ( false === strpos( $html, 'tph-byline' ) ) {
+		$html = preg_replace( '#</h1>#', '</h1>' . "\n" . '<p class="tph-byline">By Nicholas Zachgo, founder of Turning Point Homes &middot; Updated {{UPDATED}}</p>', $html, 1 );
 	}
 	$faq = '';
 	foreach ( TPH_PAGE_FAQS[ $slug ] ?? [] as $qa ) {
