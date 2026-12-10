@@ -793,6 +793,7 @@ h1.elementor-heading-title{text-transform:none!important}#get-offer{scroll-margi
 .tph-projects{background:#fff}.tph-projects-in{max-width:1080px;margin:0 auto}
 .tph-proj h3{margin:0 0 6px;font:700 22px/1.3 Montserrat,sans-serif;color:#0f3d57}
 .tph-proj-story{margin:0 0 18px;font-size:16px;color:#3e4c59;max-width:760px}
+.tph-proj-when{margin:-10px 0 18px;font-size:14px;color:#5b6670}.tph-proj-note{margin:4px 0 0;font-size:15px;color:#3e4c59;text-align:center;max-width:760px;margin-left:auto;margin-right:auto}
 .tph-proj-result{display:inline-block;margin:0 0 18px;padding:6px 14px;border-radius:999px;background:#f3faf5;color:#1d6b3a;font-weight:700}
 .tph-ba{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}.tph-ba-one{grid-template-columns:1fr;max-width:calc(50% - 6px)}
 .tph-ba figure{position:relative;margin:0;border-radius:10px;overflow:hidden;background:#eef2f5}
@@ -936,11 +937,12 @@ function tph_reviews_section( $count, $heading = true ) {
 const TPH_PROJECTS = [
 	[
 		'place'  => 'Gregory Blvd &middot; Kansas City, MO',
-		'story'  => 'Bought as-is, full of belongings, with an overgrown yard. We renovated it top to bottom: new floors, kitchen, paint, lighting and an updated exterior.',
+		'story'  => 'Bought as-is, with belongings left inside and an overgrown yard. We renovated it top to bottom: new floors, kitchen, paint, lighting and an updated exterior.',
+		'when'   => 'Before photos: August 2026 &middot; After photos: November 2026',
 		'result' => '',
 		'pairs'  => [
 			[ 'gregory-living-before', 'gregory-living-after', 'Living room' ],
-			[ 'gregory-yard-before', 'gregory-yard-after', 'Back of the house and yard' ],
+			[ 'gregory-yard-before', 'gregory-yard-after', 'Side yard before, back yard after' ],
 		],
 		'extra'  => [ [ 'gregory-kitchen-after', 'The new kitchen' ] ],
 	],
@@ -963,12 +965,14 @@ function tph_projects_section() {
 			$rows .= '<div class="tph-ba tph-ba-one"><figure><span class="tph-ba-tag tph-ba-after">After</span>' . $img( $x[0], $x[1] . ', ' . $place ) . '</figure><p class="tph-ba-cap">' . esc_html( $x[1] ) . '</p></div>';
 		}
 		$out .= '<article class="tph-proj"><h3>' . $p['place'] . '</h3><p class="tph-proj-story">' . esc_html( $p['story'] ) . '</p>'
+			. ( ! empty( $p['when'] ) ? '<p class="tph-proj-when">' . $p['when'] . '</p>' : '' )
 			. ( $p['result'] ? '<p class="tph-proj-result">' . esc_html( $p['result'] ) . '</p>' : '' )
 			. $rows . '</article>';
 	}
 	return '<section class="tph-sec tph-projects"><div class="tph-projects-in"><h2>Before &amp; After: Houses We&rsquo;ve Bought</h2>'
 		. '<p class="tph-compare-lead">We buy houses exactly as they are, then fix them up so they&rsquo;re ready for the next family. Here&rsquo;s a real one from Kansas City.</p>'
 		. $out
+		. '<p class="tph-proj-note">Before photos are our own phone pictures from when we bought the house. After photos are the professional listing photos. Same house, nothing staged. Selling to us? Leave what you don&rsquo;t want. You don&rsquo;t clean or fix anything.</p>'
 		. '<p class="tph-compare-cta"><a class="tph-btn" href="' . esc_attr( 'home' === tph_seo_slug() ? '#get-offer' : home_url( '/sell-your-house/' ) ) . '">Get My Free Cash Offer</a></p></div></section>';
 }
 
