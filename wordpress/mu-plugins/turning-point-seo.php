@@ -953,7 +953,8 @@ const TPH_PROJECTS = [
 
 function tph_projects_section() {
 	$img  = function ( $name, $alt ) {
-		return '<img src="' . esc_attr( content_url( '/uploads/tph-projects/' . $name . '.jpg?v=2' ) ) . '" alt="' . esc_attr( $alt ) . '" width="1000" height="750" loading="lazy" decoding="async">';
+		$base = content_url( '/uploads/tph-projects/' . $name );
+		return '<img src="' . esc_attr( $base . '-500.jpg?v=2' ) . '" srcset="' . esc_attr( $base . '-500.jpg?v=2 500w, ' . $base . '.jpg?v=2 1000w' ) . '" sizes="(max-width:900px) 46vw, 260px" alt="' . esc_attr( $alt ) . '" width="1000" height="750" loading="lazy" decoding="async">';
 	};
 	$out = '';
 	foreach ( TPH_PROJECTS as $p ) {
