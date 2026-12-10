@@ -837,12 +837,23 @@ h1.elementor-headline,.tph-page h1{text-transform:none!important}
 .elementor-element-67dba6dd,.elementor-element-4cbad29c{padding-top:0!important;padding-bottom:0!important}
 .elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?>{padding-top:28px!important;padding-bottom:28px!important;min-height:0!important}
 .elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?> .elementor-element-7a8c28f,.elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?> .elementor-element-494ef0fc,.elementor-element-<?php echo esc_attr( TPH_HOME_HERO_ID ); ?> .elementor-element-5d128e8e{display:none!important}
-.tph-hero-line{display:block;margin:10px 0 0;color:#fff;font-size:16px;font-weight:600;line-height:1.5;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.tph-hero-line{display:block;margin:10px 0 0;color:#fff;font-size:14px;font-weight:600;line-height:1.45;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+/* Phones: smaller form text (inputs stay 16px so iPhones don't zoom). */
+.tph-home-form h2{font-size:24px!important}
+.tph-rating{font-size:13px;padding:6px 12px}
+.tph-step-count{font-size:11.5px}
+.elementor-form .elementor-field-group>label.elementor-field-label{font-size:14px!important}
+.tph-q-label{font-size:14px}
+.tph-consent{font-size:10.5px;line-height:1.4}
+form .tph-step-nav .tph-next{min-height:50px;font-size:16px}
+.tph-micro{font-size:12.5px}
+.tph-form-trust{font-size:12.5px;gap:4px 14px}
+.tph-form-call{font-size:14px}
 .elementor-96 .elementor-element-54ac15f{display:none!important}
 .elementor-element-ca024dc .elementor-headline,.elementor-element-1cba8f22 .elementor-heading-title{font-size:30px!important;line-height:1.15!important}
-.tph-home-form-inner>p{font-size:15px!important;margin-bottom:14px!important}
+.tph-home-form-inner>p{font-size:14px!important;margin-bottom:12px!important}
 .tph-home-form{padding-top:28px!important}
-.tph-step-title{font-size:20px}
+.tph-step-title{font-size:18px}
 .elementor-widget-button a.elementor-button-link{display:block;width:100%;text-align:center}
 .elementor-widget__width-initial:not(.elementor-absolute){max-width:100%!important}
 .elementor-location-header .elementor-widget-button a.elementor-button-link{display:inline-block;width:auto}
