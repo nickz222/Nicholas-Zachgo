@@ -28,11 +28,11 @@ if ( ! defined( 'TPH_MU_DIR' ) ) {
  */
 const TPH_SEO_PAGES = [
 	'home'            => [
-		'title' => 'We Buy Houses Kansas City Metro, MO & KS | Turning Point',
+		'title' => 'We Buy Houses for Cash Kansas City, MO & KS | Turning Point',
 		'desc'  => 'Turning Point Homes buys houses for cash across the Kansas City metro, Missouri & Kansas. Sell as-is, no repairs or fees, close when you want. Get an offer.',
 	],
 	'sell-your-house' => [
-		'title'  => 'Sell My House Fast Kansas City | Fair Cash Offer',
+		'title'  => 'Sell My House Fast for Cash Kansas City | Free Offer',
 		'h1'     => [ 'Sell Your House', 'Sell Your House Fast for Cash Anywhere in the Kansas City Metro' ],
 		'desc'   => 'Sell your house fast for cash anywhere in the Kansas City metro, MO & KS. No repairs, no fees, no showings. Get a fair cash offer and close on your timeline.',
 		'crumb'  => 'Sell Your House',
@@ -200,6 +200,24 @@ const TPH_SEO_PAGES = [
 		'crumb'  => 'Sell a Damaged House',
 		'create' => 'Sell a Fire, Water or Foundation-Damaged House in Kansas City',
 	],
+	'sell-my-house-for-cash-kansas-city' => [
+		'title'  => 'Sell My House for Cash Kansas City | Honest Guide',
+		'desc'   => 'How to sell your house fast for cash in Kansas City, MO & KS: the steps, how long it takes, what it costs, and cash buyer vs agent vs iBuyer compared.',
+		'crumb'  => 'Sell My House for Cash',
+		'create' => 'Sell My House for Cash in Kansas City',
+	],
+	'sell-house-without-realtor-kansas-city' => [
+		'title'  => 'Sell My House Without a Realtor Kansas City | FSBO',
+		'desc'   => 'Two ways to sell your Kansas City house without a realtor: for sale by owner, or a direct cash buyer. Steps, costs and an honest side-by-side comparison.',
+		'crumb'  => 'Sell Without a Realtor',
+		'create' => 'Sell Your House Without a Realtor in Kansas City',
+	],
+	'cash-home-buyers-kansas-city' => [
+		'title'  => 'Cash Home Buyers Kansas City: Compare Offers, Avoid Scams',
+		'desc'   => 'Companies that buy houses for cash in Kansas City compared: local buyers, franchises, iBuyers, marketplaces and wholesalers. Questions to ask, red flags.',
+		'crumb'  => 'Cash Home Buyers Kansas City',
+		'create' => 'Cash Home Buyers in Kansas City',
+	],
 	'how-we-calculate-our-offer' => [
 		'title'  => 'How We Calculate Our Cash Offer | Turning Point Homes',
 		'desc'   => 'See exactly how a Turning Point Homes cash offer is calculated, with a worked example: nearby sales, repairs, costs and profit. No lowball games.',
@@ -228,6 +246,9 @@ const TPH_FOOTER_LINKS = [
 
 // Seller situations, linked under the city list in the footer.
 const TPH_SITUATION_LINKS = [
+	'sell-my-house-for-cash-kansas-city'     => 'Sell My House for Cash',
+	'cash-home-buyers-kansas-city'           => 'Compare Cash Buyers',
+	'sell-house-without-realtor-kansas-city' => 'Sell Without a Realtor',
 	'sell-house-as-is-kansas-city'           => 'Sell As-Is',
 	'sell-inherited-house-kansas-city'       => 'Inherited Houses',
 	'stop-foreclosure-kansas-city'           => 'Facing Foreclosure',
@@ -289,6 +310,9 @@ const TPH_COPY_FIXES = [
 	'The laws of the State of Texas'        => 'The laws of the State of Missouri',
 	'Dallas County, Texas'                  => 'Jackson County, Missouri',
 	'Secretary of State of Texas'           => 'Secretary of State of Missouri',
+	// Home H1 and intro: say "for cash" and answer the question in the first lines (Google and AI).
+	'We Buy Houses in Kansas City Metro Areas — Fast, Fair, and Hassle-Free' => 'We Buy Houses for Cash in Kansas City — Sell Your House Fast, As-Is',
+	'<p>Selling your home doesn’t have to be stressful.' => '<p><strong>Need to sell your house fast for cash in Kansas City?</strong> Turning Point Homes is a local cash home buyer in Independence, MO, buying houses in any condition across the Kansas City metro, Missouri and Kansas. No repairs, no fees, no commissions, and you pick the closing date. Selling your home doesn’t have to be stressful.',
 ];
 
 // Image shown when a page is shared (Facebook, iMessage, LinkedIn).
@@ -322,6 +346,36 @@ const TPH_FAQS = [
 	[ 'Can I sell my house if there is a lien on it or I owe the IRS?', 'Yes. Liens, back taxes and IRS debt can often be paid off from the sale proceeds at closing, and Turning Point Homes guides you through the process.' ],
 	[ 'How is a cash buyer different from a real estate agent?', 'An agent lists your house and finds a buyer, which can take months and typically costs a 3-6% commission. Turning Point Homes buys the house directly for cash: no commission, no repairs, no showings or appraisal, and a closing in as little or as much time as you need.' ],
 	[ 'Is there any obligation when I ask for an offer?', 'No. You share details about the property, Turning Point Homes reviews them and makes a fair all-cash offer, and it is entirely your decision whether to accept. No pressure.' ],
+];
+
+// Questions shown on the guide pages ({{FAQ}}) and given to Google and AI tools as FAQPage schema.
+const TPH_PAGES_UPDATED = 'December 2026'; // The "Updated" date on the guide pages.
+
+const TPH_PAGE_FAQS = [
+	'sell-my-house-for-cash-kansas-city' => [
+		[ 'Can I sell my house for cash in Kansas City if it needs major repairs?', 'Yes. Cash buyers like Turning Point Homes buy houses as-is in any condition, including foundation, roof, fire or water damage. You make no repairs and do no cleaning.' ],
+		[ 'How fast can I sell my house for cash in Kansas City?', 'Often in one to two weeks once the title search is done, because a cash buyer needs no mortgage approval or appraisal. You can also choose a later closing date.' ],
+		[ 'Do I pay fees or commissions when I sell for cash?', 'Not with Turning Point Homes. There are no fees or commissions, and we pay the standard closing costs.' ],
+		[ 'Will a cash buyer pay full market value?', 'No. A cash offer is lower than a retail sale because the buyer pays for repairs, holding costs and resale. Compare it with what you would net after commissions, repairs and months of carrying costs.' ],
+		[ 'Do you buy houses on the Kansas side too?', 'Yes. Turning Point Homes buys across the whole Kansas City metro, including Kansas City KS, Overland Park, Olathe, Shawnee and Lenexa in Kansas, as well as the Missouri side.' ],
+		[ 'What is the fastest way to sell my house in Kansas City?', 'Selling to a direct cash buyer is usually fastest: no listing, showings, buyer loan or appraisal. A clean-title cash sale can close in about one to two weeks.' ],
+		[ 'Who buys houses for cash near me in Kansas City?', 'Local cash home buyers such as Turning Point Homes in Independence, MO, plus national franchises, iBuyers and online cash-offer marketplaces. Compare written offers, reviews and a local address before choosing.' ],
+		[ 'Am I obligated to accept the cash offer?', 'No. The offer is free and comes with no obligation or pressure. You decide.' ],
+	],
+	'sell-house-without-realtor-kansas-city' => [
+		[ 'Can I sell my house without a realtor in Missouri or Kansas?', 'Yes. Selling by owner is legal in both states. A title company handles the title search, mortgage payoff and closing paperwork.' ],
+		[ 'How much do I save selling without a realtor?', 'You avoid the listing agent commission. Many buyers still have an agent who expects to be paid, and you may cover repairs and some closing costs. Selling to a cash buyer like Turning Point Homes involves no commissions, and we pay the standard closing costs.' ],
+		[ 'Do I need a lawyer to sell my house without a realtor?', 'Not usually. A title company can prepare the closing documents. Consider a real estate attorney if the sale involves probate, a divorce, liens or anything unusual.' ],
+		[ 'Can I sell my house as-is without a realtor?', 'Yes. Cash buyers like Turning Point Homes buy houses as-is in any condition, with no repairs, cleaning or showings.' ],
+	],
+	'cash-home-buyers-kansas-city' => [
+		[ 'Are cash home buyers in Kansas City legitimate?', 'Many are, but not all. Check Google reviews, a local address, how long they have operated, proof of funds, and close through a licensed title company you can verify.' ],
+		[ 'What is a wholesaler?', 'A wholesaler puts your house under contract and sells that contract to another investor for a fee, instead of buying the house themselves. Ask any buyer whether they are buying with their own money.' ],
+		[ 'What companies buy houses for cash in Kansas City?', 'Local direct buyers such as Turning Point Homes, local offices of national "we buy houses" franchises, iBuyers such as Opendoor, cash-offer marketplaces such as HomeLight, Clever and Houzeo, and wholesalers who resell the contract.' ],
+		[ 'How many cash offers should I get?', 'Two or three written offers is usually enough to see what your house is worth to a cash buyer. Ask each buyer how they calculated their number.' ],
+		[ 'Should I ever pay a cash buyer a fee up front?', 'No. Legitimate cash home buyers do not charge sellers up-front fees.' ],
+		[ 'Who is Turning Point Homes?', 'A local cash home buyer based in Independence, MO, buying houses across the Kansas City metro on both the Missouri and Kansas sides since 2019, founded by Nicholas Zachgo.' ],
+	],
 ];
 
 const TPH_SHARE_IMAGE = '/wp-content/uploads/2025/11/Turning-point-investment.webp';
@@ -432,7 +486,8 @@ function tph_seo_schema( $slug, $page, $url ) {
 			'url'      => home_url( '/about-us/' ),
 		];
 	}
-	if ( 'faqs' === $slug ) {
+	$faqs = 'faqs' === $slug ? TPH_FAQS : ( TPH_PAGE_FAQS[ $slug ] ?? [] );
+	if ( $faqs ) {
 		// The same questions and answers the FAQ page shows, in a form AI answer engines and
 		// Google can lift directly. Keep in step with the page if a question changes.
 		$out[] = [
@@ -446,7 +501,7 @@ function tph_seo_schema( $slug, $page, $url ) {
 						'acceptedAnswer' => [ '@type' => 'Answer', 'text' => $qa[1] ],
 					];
 				},
-				TPH_FAQS
+				$faqs
 			),
 		];
 	}
@@ -958,7 +1013,7 @@ function tph_llms_txt() {
 		. '- Get a cash offer: ' . home_url( '/sell-your-house/' ) . "\n\n"
 		. "## Main pages\n\n" . implode( "\n", $main ) . "\n\n"
 		. "## Areas served\n\n" . implode( "\n", $cities ) . "\n\n"
-		. "## Situations we help with\n\n" . implode( "\n", $situations ) . "\n\n"
+		. "## Guides and situations we help with\n\n" . implode( "\n", $situations ) . "\n\n"
 		. "## Frequently asked questions\n" . $faq;
 }
 
@@ -1009,7 +1064,15 @@ function tph_seo_page_html( $atts ) {
 		$html = substr( $html, 0, $at ) . '</div>' . $form . '<div class="tph-page">' . substr( $html, $at + 7 );
 		$cta  = str_replace( 'href="' . esc_attr( home_url( '/sell-your-house/' ) ) . '"', 'href="#get-offer"', $cta );
 	}
-	$html = str_replace( [ '{{CTA}}', '{{REVIEWS}}' ], [ $cta, $reviews ], $html );
+	$faq = '';
+	foreach ( TPH_PAGE_FAQS[ $slug ] ?? [] as $qa ) {
+		$faq .= '<h3>' . esc_html( $qa[0] ) . '</h3><p>' . esc_html( $qa[1] ) . '</p>';
+	}
+	$html = str_replace(
+		[ '{{CTA}}', '{{REVIEWS}}', '{{FAQ}}', '{{HOUSES}}', '{{FOUNDED}}', '{{RATING}}', '{{REVIEWS_COUNT}}', '{{UPDATED}}' ],
+		[ $cta, $reviews, $faq, TPH_HOUSES_BOUGHT, TPH_FOUNDED_YEAR, TPH_GOOGLE_RATING, TPH_GOOGLE_COUNT, TPH_PAGES_UPDATED ],
+		$html
+	);
 	return tph_seo_page_css() . '<div class="tph-page">' . $html . '</div>';
 }
 
@@ -1020,6 +1083,7 @@ function tph_seo_page_css() {
 .tph-page h2{font-size:clamp(24px,3.5vw,30px);line-height:1.25;margin:40px 0 12px}
 .tph-page h3{font-size:20px;margin:24px 0 8px}
 .tph-page .tph-lead{font-size:20px;color:#3e4c59}
+.tph-byline{font-size:15px;color:#7b8794;margin:0 0 16px}
 .tph-page ul,.tph-page ol{padding-left:24px}.tph-page li{margin-bottom:8px}
 .tph-cta-box{background:#eef6fc;border:1px solid #c9e2f4;border-radius:12px;padding:20px 24px;margin:24px 0}
 .tph-cta-box p{margin:0 0 14px}
@@ -1030,6 +1094,7 @@ function tph_seo_page_css() {
 .tph-page table{width:100%;border-collapse:collapse;font-size:16px;margin:16px 0}
 .tph-page th,.tph-page td{border:1px solid #e4e7eb;padding:10px;text-align:left;vertical-align:top}
 .tph-page th{background:#f5f7fa}
+.tph-page .tph-table-scroll{overflow-x:auto}
 .tph-related{border-top:1px solid #e4e7eb;margin-top:40px;padding-top:16px;font-size:16px}
 </style>';
 }
